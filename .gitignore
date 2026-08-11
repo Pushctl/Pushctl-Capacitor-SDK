@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.swiftpm/
+.build/
+Package.resolved
+android/.gradle/
+android/build/
+*.iml
