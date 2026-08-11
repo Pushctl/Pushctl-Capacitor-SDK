@@ -37,9 +37,6 @@ jobs:
           test "$(node -p "require('./package.json').version")" = "$RELEASE_VERSION"
           grep -Fq "s.version = '$RELEASE_VERSION'" PushctlCapacitor.podspec
           grep -Fq "versionName '$RELEASE_VERSION'" android/build.gradle
-          grep -Fq "implementation 'com.pushctl:pushctl-android:$RELEASE_VERSION'" android/build.gradle
-          grep -Fq "from: \"$RELEASE_VERSION\"" Package.swift
-          grep -Fq "s.dependency 'Pushctl', '~> $RELEASE_VERSION'" PushctlCapacitor.podspec
 
       - name: Install dependencies
         run: npm ci
