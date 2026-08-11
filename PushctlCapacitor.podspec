@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.license = 'MIT'
   s.homepage = 'https://github.com/Flowgistics/Pushctl-Capacitor-SDK'
   s.author = 'Pushctl'
-  s.source = { :git => 'https://github.com/Flowgistics/Pushctl-Capacitor-SDK.git', :tag => s.version.to_s }
+  s.source = { :git => 'https://github.com/Flowgistics/Pushctl-Capacitor-SDK.git', :tag => "v#{s.version}" }
   s.source_files = 'ios/Sources/PushctlPlugin/**/*.{swift,h,m,c,cc,mm,cpp}'
   s.ios.deployment_target = '15.0'
   s.dependency 'Capacitor'

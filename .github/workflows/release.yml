@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: '@flowgistics'
+
+      - name: Resolve release version
+        run: |
+          RELEASE_VERSION="${GITHUB_REF_NAME#v}"
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          echo "RELEASE_VERSION=$RELEASE_VERSION" >> "$GITHUB_ENV"
+
+      - name: Verify release versions
+        run: |
+          test "$(node -p "require('./package.json').version")" = "$RELEASE_VERSION"
+          grep -Fq "s.version = '$RELEASE_VERSION'" PushctlCapacitor.podspec
+          grep -Fq "versionName '$RELEASE_VERSION'" android/build.gradle
+          grep -Fq "implementation 'com.pushctl:pushctl-android:$RELEASE_VERSION'" android/build.gradle
+          grep -Fq "from: \"$RELEASE_VERSION\"" Package.swift
+          grep -Fq "s.dependency 'Pushctl', '~> $RELEASE_VERSION'" PushctlCapacitor.podspec
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify
+        run: npm run verify
+
+      - name: Pack
+        run: echo "PACKAGE_TARBALL=$(npm pack --silent)" >> "$GITHUB_ENV"
+
+      - name: Publish to GitHub Packages
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create GitHub release
+        run: gh release create "$GITHUB_REF_NAME" "$PACKAGE_TARBALL" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
