@@ -68,6 +68,6 @@ Set `apiUrl` only when self-hosting Pushctl.
 Keep the Capacitor version in `package.json`, `PushctlCapacitor.podspec`, and `android/build.gradle` aligned. The Android, SwiftPM, and CocoaPods dependency constraints may remain on an earlier compatible native SDK release. Push the matching semantic-version tag to verify the plugin, publish it privately to GitHub's npm registry, and create a GitHub release:
 
 ```shell
-git tag v0.1.1
-git push origin v0.1.1
+git tag v0.1.2
+git push origin v0.1.2
 ```

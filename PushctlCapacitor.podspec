@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name = 'PushctlCapacitor'
-  s.version = '0.1.1'
+  s.version = '0.1.2'
   s.summary = 'Pushctl push notifications for Capacitor'
   s.license = 'MIT'
   s.homepage = 'https://github.com/Flowgistics/Pushctl-Capacitor-SDK'
