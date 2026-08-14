@@ -10,6 +10,7 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "initialize", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestPermission", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "waitForRegistration", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "login", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "logout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getSubscriptionState", returnType: CAPPluginReturnPromise),
@@ -23,11 +24,23 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
             Pushctl.shared.notificationWillDisplay = { [weak self] notification in
                 self?.notifyListeners("notificationWillDisplay", data: Self.notificationObject(notification))
             }
+            Pushctl.shared.subscriptionRegistered = { [weak self] state in
+                self?.notifyListeners("subscriptionRegistered", data: Self.subscriptionObject(state), retainUntilConsumed: true)
+            }
+            Pushctl.shared.registrationFailed = { [weak self] error in
+                self?.notifyListeners("registrationFailed", data: ["message": error.localizedDescription], retainUntilConsumed: true)
+            }
         }
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(didRegisterForRemoteNotifications(_:)),
             name: .capacitorDidRegisterForRemoteNotifications,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(didFailToRegisterForRemoteNotifications(_:)),
+            name: .capacitorDidFailToRegisterForRemoteNotifications,
             object: nil
         )
     }
@@ -67,15 +80,38 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
             return
         }
         Task { @MainActor in
-            Pushctl.shared.login(externalUserId)
-            call.resolve()
+            do {
+                try await Pushctl.shared.login(externalUserId)
+                call.resolve()
+            } catch {
+                call.reject("Unable to associate the Pushctl installation", nil, error)
+            }
         }
     }
 
     @objc func logout(_ call: CAPPluginCall) {
         Task { @MainActor in
-            Pushctl.shared.logout()
-            call.resolve()
+            do {
+                try await Pushctl.shared.logout()
+                call.resolve()
+            } catch {
+                call.reject("Unable to remove the Pushctl installation association", nil, error)
+            }
+        }
+    }
+
+    @objc func waitForRegistration(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            do {
+                try await Pushctl.shared.waitForRegistration()
+                guard let state = Pushctl.shared.subscriptionState else {
+                    call.reject("Call initialize first")
+                    return
+                }
+                call.resolve(Self.subscriptionObject(state))
+            } catch {
+                call.reject(error.localizedDescription, nil, error)
+            }
         }
     }
 
@@ -85,18 +121,34 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
                 call.reject("Call initialize first")
                 return
             }
-            var result = JSObject()
-            result["installationId"] = state.installationId
-            result["externalUserId"] = state.externalUserId ?? NSNull()
-            result["permission"] = state.permission.rawValue
-            result["pushToken"] = state.pushToken ?? NSNull()
-            call.resolve(result)
+            call.resolve(Self.subscriptionObject(state))
         }
     }
 
     @objc private func didRegisterForRemoteNotifications(_ notification: Notification) {
         guard let token = notification.object as? Data else { return }
-        Task { @MainActor in Pushctl.shared.setDeviceToken(token) }
+        Task { @MainActor in
+            try? await Pushctl.shared.register(deviceToken: token)
+        }
+    }
+
+    @objc private func didFailToRegisterForRemoteNotifications(_ notification: Notification) {
+        guard let error = notification.object as? Error else { return }
+        Task { @MainActor in
+            Pushctl.shared.reportRemoteNotificationRegistrationFailure(error)
+        }
+    }
+
+    private static func subscriptionObject(_ state: PushctlSubscriptionState) -> JSObject {
+        var result = JSObject()
+        result["installationId"] = state.installationId
+        result["externalUserId"] = state.externalUserId ?? NSNull()
+        result["permission"] = state.permission.rawValue
+        result["pushToken"] = state.pushToken ?? NSNull()
+        result["registrationStatus"] = state.registrationStatus.rawValue
+        result["registrationError"] = state.registrationError ?? NSNull()
+        result["isRegistered"] = state.isRegistered
+        return result
     }
 
     private static func notificationObject(_ notification: PushctlNotification) -> JSObject {

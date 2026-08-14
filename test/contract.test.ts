@@ -25,6 +25,9 @@ describe('public contract', () => {
       externalUserId: null,
       permission: 'authorized',
       pushToken: 'token',
+      registrationStatus: 'registered',
+      registrationError: null,
+      isRegistered: true,
     };
     const notification: PushctlNotification = {
       notificationId: 'notification-1',
@@ -37,6 +40,7 @@ describe('public contract', () => {
     };
 
     expect(state.permission).toBe('authorized');
+    expect(state.isRegistered).toBe(true);
     expect(notification.deliveryId).toBe('delivery-1');
   });
 });

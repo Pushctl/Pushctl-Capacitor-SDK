@@ -14,6 +14,7 @@ import com.getcapacitor.annotation.PermissionCallback;
 import com.pushctl.sdk.Pushctl;
 import com.pushctl.sdk.PushctlNotification;
 import com.pushctl.sdk.PushctlNotificationListener;
+import com.pushctl.sdk.PushctlRegistrationListener;
 import com.pushctl.sdk.PushctlSubscriptionState;
 
 import java.util.Map;
@@ -25,11 +26,25 @@ import java.util.Map;
 public class PushctlPlugin extends Plugin {
     private final PushctlNotificationListener openedListener = notification -> notifyListeners("notificationOpened", notificationObject(notification), true);
     private final PushctlNotificationListener foregroundListener = notification -> notifyListeners("notificationWillDisplay", notificationObject(notification));
+    private final PushctlRegistrationListener registrationListener = new PushctlRegistrationListener() {
+        @Override
+        public void onRegistered(PushctlSubscriptionState state) {
+            notifyListeners("subscriptionRegistered", subscriptionObject(state), true);
+        }
+
+        @Override
+        public void onRegistrationFailed(Throwable error) {
+            JSObject result = new JSObject();
+            result.put("message", error.getLocalizedMessage());
+            notifyListeners("registrationFailed", result, true);
+        }
+    };
 
     @Override
     public void load() {
         Pushctl.addNotificationClickListener(openedListener);
         Pushctl.addForegroundNotificationListener(foregroundListener);
+        Pushctl.addRegistrationListener(registrationListener);
     }
 
     @PluginMethod
@@ -68,25 +83,43 @@ public class PushctlPlugin extends Plugin {
             call.reject("externalUserId is required");
             return;
         }
-        Pushctl.login(externalUserId);
-        call.resolve();
+        Pushctl.login(externalUserId, error -> {
+            if (error == null) call.resolve();
+            else call.reject("Unable to associate the Pushctl installation", asException(error));
+        });
     }
 
     @PluginMethod
     public void logout(PluginCall call) {
-        Pushctl.logout();
-        call.resolve();
+        Pushctl.logout(error -> {
+            if (error == null) call.resolve();
+            else call.reject("Unable to remove the Pushctl installation association", asException(error));
+        });
+    }
+
+    @PluginMethod
+    public void waitForRegistration(PluginCall call) {
+        Pushctl.waitForRegistration(error -> {
+            if (error == null) call.resolve(subscriptionObject(Pushctl.subscriptionState()));
+            else call.reject(error.getLocalizedMessage(), asException(error));
+        });
     }
 
     @PluginMethod
     public void getSubscriptionState(PluginCall call) {
-        PushctlSubscriptionState state = Pushctl.subscriptionState();
+        call.resolve(subscriptionObject(Pushctl.subscriptionState()));
+    }
+
+    private JSObject subscriptionObject(PushctlSubscriptionState state) {
         JSObject result = new JSObject();
         result.put("installationId", state.getInstallationId());
         result.put("externalUserId", state.getExternalUserId());
         result.put("permission", state.getPermission().getApiValue());
         result.put("pushToken", state.getPushToken());
-        call.resolve(result);
+        result.put("registrationStatus", state.getRegistrationStatus().getApiValue());
+        result.put("registrationError", state.getRegistrationError());
+        result.put("isRegistered", state.isRegistered());
+        return result;
     }
 
     private JSObject permissionResult() {
@@ -95,6 +128,10 @@ public class PushctlPlugin extends Plugin {
         result.put("granted", "authorized".equals(state.getPermission().getApiValue()));
         result.put("status", state.getPermission().getApiValue());
         return result;
+    }
+
+    private Exception asException(Throwable error) {
+        return error instanceof Exception ? (Exception) error : new Exception(error);
     }
 
     private JSObject notificationObject(PushctlNotification notification) {

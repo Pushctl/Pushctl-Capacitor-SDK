@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name = 'PushctlCapacitor'
-  s.version = '0.2.0'
+  s.version = '0.3.0'
   s.summary = 'Pushctl push notifications for Capacitor'
   s.license = 'MIT'
   s.homepage = 'https://github.com/Pushctl/Pushctl-Capacitor-SDK'
@@ -9,6 +9,6 @@ Pod::Spec.new do |s|
   s.source_files = 'ios/Sources/PushctlPlugin/**/*.{swift,h,m,c,cc,mm,cpp}'
   s.ios.deployment_target = '15.0'
   s.dependency 'Capacitor'
-  s.dependency 'Pushctl', '~> 0.2.0'
+  s.dependency 'Pushctl', '~> 0.3.0'
   s.swift_version = '6.0'
 end

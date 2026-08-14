@@ -9,7 +9,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", "7.0.0"..<"9.0.0"),
-        .package(url: "https://github.com/Pushctl/Pushctl-iOS-SDK.git", from: "0.2.0"),
+        .package(url: "https://github.com/Pushctl/Pushctl-iOS-SDK.git", from: "0.3.0"),
     ],
     targets: [
         .target(
