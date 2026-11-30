@@ -1,6 +1,7 @@
 package com.pushctl.capacitor;
 
 import com.getcapacitor.JSObject;
+import com.pushctl.sdk.PushctlAndroidNotificationActionOptions;
 import com.pushctl.sdk.PushctlNotification;
 import com.pushctl.sdk.PushctlNotificationAction;
 import com.pushctl.sdk.PushctlNotificationButton;
@@ -43,16 +44,32 @@ final class PushctlNotificationJson {
 
     private static JSObject button(PushctlNotificationButton button) {
         PushctlNotificationTextInput input = button.getInput();
-        return new JSObject()
+        PushctlAndroidNotificationActionOptions android = button.getAndroidOptions();
+        JSObject result = new JSObject()
             .put("id", button.getId())
             .put("text", button.getText())
             .put("icon", nullable(button.getIcon()))
             .put("url", nullable(button.getUrl()))
             .put("behavior", button.getOpensApp() ? "open" : "background")
             .put("authenticationRequired", button.getAuthenticationRequired())
-            .put("input", input == null ? JSONObject.NULL : new JSObject()
-                .put("placeholder", nullable(input.getPlaceholder()))
-                .put("buttonText", nullable(input.getButtonText())));
+            .put("input", input == null ? JSONObject.NULL : input(input));
+        if (android != null) {
+            result.put("android", new JSObject()
+                .put("semanticAction", android.getSemanticAction() == null ? null : android.getSemanticAction().getApiValue())
+                .put("allowGeneratedReplies", android.getAllowGeneratedReplies())
+                .put("contextual", android.getContextual()));
+        }
+        return result;
+    }
+
+    private static JSObject input(PushctlNotificationTextInput input) {
+        return new JSObject()
+            .put("placeholder", nullable(input.getPlaceholder()))
+            .put("buttonText", nullable(input.getButtonText()))
+            .put("choices", input.getChoices().isEmpty() ? null : new JSONArray(input.getChoices()))
+            .put("allowFreeFormInput", input.getAllowFreeFormInput())
+            .put("editChoicesBeforeSending", input.getEditChoicesBeforeSending() == null
+                ? null : input.getEditChoicesBeforeSending().getApiValue());
     }
 
     static Object nullable(Object value) {

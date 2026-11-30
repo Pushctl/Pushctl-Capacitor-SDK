@@ -53,6 +53,8 @@ await Pushctl.addListener('notificationBackgroundReceived', (notification) => {
 
 The native SDKs automatically send `received`, `displayed`, `opened`, `dismissed`, and `actioned` events when observable. Button analytics contain the action ID. Inline input text stays with the application. The event includes `opensApp` when the native SDK can determine the configured behavior. Notification callbacks expose Android presentation options in `notification.android` and Apple content and attachments in `notification.ios`. The `data` object remains string-valued. Use `customData` for JSON values and custom keys that share a name with a notification display field. On older Android sends, `customData` contains the available FCM strings.
 
+Android button callbacks expose the button's `android` options and inline reply settings under `input`. The selected reply choice or edited text arrives as `inputText` in the same `notificationAction` event.
+
 ### Android channels and iOS categories
 
 ```ts

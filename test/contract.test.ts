@@ -65,7 +65,13 @@ describe('public contract', () => {
       actionUrl: 'myapp://orders/42',
       data: { order_id: '42' },
       android: { tag: 'order-42', id: 0, channel_id: 'orders' },
-      buttons: [{ id: 'reply', text: 'Reply', behavior: 'background', input: { placeholder: 'Message' } }],
+      buttons: [{
+        id: 'reply',
+        text: 'Reply',
+        behavior: 'background',
+        input: { choices: ['Thanks'], allowFreeFormInput: false, editChoicesBeforeSending: 'disabled' },
+        android: { semanticAction: 'reply', allowGeneratedReplies: false, contextual: true },
+      }],
     };
     const action: NotificationActionEvent = {
       notification,
@@ -78,6 +84,8 @@ describe('public contract', () => {
     expect(notification.actionUrl).toBe('myapp://orders/42');
     expect(action.notification.android?.id).toBe(0);
     expect(action.notification.buttons?.find((button) => button.id === action.actionId)?.behavior).toBe('background');
+    expect(action.notification.buttons?.[0]?.input?.choices).toEqual(['Thanks']);
+    expect(action.notification.buttons?.[0]?.android?.allowGeneratedReplies).toBe(false);
     expect(action.inputText).toBe('Thanks');
     expect(action.opensApp).toBe(false);
   });

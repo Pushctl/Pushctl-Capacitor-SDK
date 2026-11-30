@@ -58,6 +58,29 @@ export interface JsonObject {
 export interface NotificationButtonInput {
   placeholder?: string | null;
   buttonText?: string | null;
+  /** Android reply choices. */
+  choices?: string[];
+  /** Android only. */
+  allowFreeFormInput?: boolean;
+  /** Android only. */
+  editChoicesBeforeSending?: 'auto' | 'disabled' | 'enabled';
+}
+
+export interface AndroidNotificationButtonOptions {
+  semanticAction?:
+    | 'none'
+    | 'reply'
+    | 'mark_as_read'
+    | 'mark_as_unread'
+    | 'delete'
+    | 'archive'
+    | 'mute'
+    | 'unmute'
+    | 'thumbs_up'
+    | 'thumbs_down'
+    | 'call';
+  allowGeneratedReplies?: boolean;
+  contextual?: boolean;
 }
 
 export interface NotificationButton {
@@ -69,6 +92,7 @@ export interface NotificationButton {
   input?: NotificationButtonInput | null;
   destructive?: boolean;
   authenticationRequired?: boolean;
+  android?: AndroidNotificationButtonOptions;
 }
 
 export type AndroidSemanticStyle = 'unspecified' | 'info' | 'safe' | 'caution' | 'danger';
