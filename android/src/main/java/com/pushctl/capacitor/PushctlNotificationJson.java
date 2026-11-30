@@ -26,7 +26,7 @@ final class PushctlNotificationJson {
             .put("imageUrl", nullable(notification.getImageUrl()))
             .put("actionUrl", nullable(notification.getActionUrl()))
             .put("data", data)
-            .put("customData", data)
+            .put("customData", new JSONObject(notification.getCustomData()))
             .put("buttons", buttons)
             .put("isBackground", notification.isBackgroundMessage())
             .put("android", notification.getAndroidOptions().toJson());

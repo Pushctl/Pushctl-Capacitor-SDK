@@ -45,11 +45,14 @@ describe('public contract', () => {
       imageUrl: null,
       actionUrl: 'myapp://inbox',
       data: { accountId: '42' },
+      customData: { accountId: 42, flags: [false, null], title: 'Custom data' },
     };
 
     expect(state.permission).toBe('authorized');
     expect(state.isRegistered).toBe(true);
     expect(notification.deliveryId).toBe('delivery-1');
+    expect(notification.data.accountId).toBe('42');
+    expect(notification.customData?.accountId).toBe(42);
   });
 
   it('routes body taps and text-reply button actions independently', () => {
