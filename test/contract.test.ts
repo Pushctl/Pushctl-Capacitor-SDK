@@ -70,7 +70,7 @@ describe('public contract', () => {
         text: 'Reply',
         behavior: 'background',
         input: { choices: ['Thanks'], allowFreeFormInput: false, editChoicesBeforeSending: 'disabled' },
-        android: { semanticAction: 'reply', allowGeneratedReplies: false, contextual: true },
+        android: { semanticAction: 'play', allowGeneratedReplies: false, contextual: true, emphasisHint: 'primary', styleHint: 'icon_only' },
       }],
     };
     const action: NotificationActionEvent = {
@@ -86,6 +86,7 @@ describe('public contract', () => {
     expect(action.notification.buttons?.find((button) => button.id === action.actionId)?.behavior).toBe('background');
     expect(action.notification.buttons?.[0]?.input?.choices).toEqual(['Thanks']);
     expect(action.notification.buttons?.[0]?.android?.allowGeneratedReplies).toBe(false);
+    expect(action.notification.buttons?.[0]?.android?.styleHint).toBe('icon_only');
     expect(action.inputText).toBe('Thanks');
     expect(action.opensApp).toBe(false);
   });

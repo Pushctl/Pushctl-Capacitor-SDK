@@ -94,7 +94,7 @@ Android uses Firebase Cloud Messaging. Add your Firebase `google-services.json` 
 
 The native Android SDK is resolved automatically from Maven Central. The app only needs its normal `google()` and `mavenCentral()` repositories. See the [Android SDK installation](https://github.com/Pushctl/Pushctl-Android-SDK#install) for Firebase setup.
 
-For Android 16 native progress templates or Android 17 metrics and semantic colors, install the optional native styles adapter in the host Android app. The host configures it from `Application.onCreate`. The same JavaScript `notificationAction` listener receives button taps. [Android native styles adapter](https://github.com/Pushctl/Pushctl-Android-SDK/tree/master/examples/android-17-notifications)
+For Android 16 native progress templates or Android 17 metrics, semantic colors, and action appearance hints, install the optional native styles adapter in the host Android app. Register it with `Pushctl.setNotificationCustomizer` from `Application.onCreate`. The same JavaScript `notificationAction` listener receives button taps. [Android native styles adapter](https://github.com/Pushctl/Pushctl-Android-SDK/tree/master/examples/android-17-notifications)
 
 In a JavaScript notification callback, use `notification.android?.style?.type` to read the typed `metric` or `progress` options. The body fragments are available as `notification.android?.semantic_text`. These fields describe the received payload, even on devices that render the fallback.
 

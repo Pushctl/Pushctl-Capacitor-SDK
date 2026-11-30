@@ -78,9 +78,14 @@ export interface AndroidNotificationButtonOptions {
     | 'unmute'
     | 'thumbs_up'
     | 'thumbs_down'
-    | 'call';
+    | 'call'
+    | 'play'
+    | 'pause'
+    | 'stop';
   allowGeneratedReplies?: boolean;
   contextual?: boolean;
+  emphasisHint?: 'auto' | 'primary' | 'secondary';
+  styleHint?: 'auto' | 'text_only' | 'icon_and_text' | 'icon_only';
 }
 
 export interface NotificationButton {

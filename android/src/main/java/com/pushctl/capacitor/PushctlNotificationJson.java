@@ -57,7 +57,9 @@ final class PushctlNotificationJson {
             result.put("android", new JSObject()
                 .put("semanticAction", android.getSemanticAction() == null ? null : android.getSemanticAction().getApiValue())
                 .put("allowGeneratedReplies", android.getAllowGeneratedReplies())
-                .put("contextual", android.getContextual()));
+                .put("contextual", android.getContextual())
+                .put("emphasisHint", android.getEmphasisHint() == null ? null : android.getEmphasisHint().getApiValue())
+                .put("styleHint", android.getStyleHint() == null ? null : android.getStyleHint().getApiValue()));
         }
         return result;
     }
