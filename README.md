@@ -137,6 +137,71 @@ Set the Android `apiUrl` option or the iOS `apiURL` argument when self-hosting P
 
 For iOS 27 Now Playing, the host app registers the start token through the native Pushctl SDK. The Remote Media Session Extension shares the App Group and uses `PushctlPushTargetRegistrar(appGroupIdentifier:)` for its update tokens. Handle playback commands in the extension. [Now Playing setup](https://github.com/Pushctl/Pushctl-iOS-SDK#now-playing-remote-sessions)
 
+### Optional Firebase on iOS
+
+Use the APNs setup above for ordinary iOS delivery. To also receive FCM sends on iOS, link `FirebaseMessaging` in the host app and add its `GoogleService-Info.plist`. Upload your APNs key to the Firebase app for the same bundle ID, and configure that Firebase project's credentials for the iOS platform in Pushctl. Firebase setup happens in the native app so registration and identifier rotation work before the WebView starts. [Firebase Apple setup](https://firebase.google.com/docs/cloud-messaging/ios/get-started)
+
+The example uses Firebase Messaging 12.19 or later. Set `FirebaseAppDelegateProxyEnabled` to the Boolean `NO` in the app's `Info.plist` for the manual token forwarding below. Set `FirebaseMessagingInstallationIdEnabled` to the Boolean `YES` to register a Firebase Installation ID (FID). Omit that key or set it to `NO` to use a legacy FCM registration token.
+
+Merge these changes into your app delegate and keep forwarding APNs registration failures to Pushctl.
+
+```swift
+import FirebaseCore
+import FirebaseMessaging
+import Pushctl
+import UIKit
+
+// Inside your existing AppDelegate.
+func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+) -> Bool {
+    if FirebaseApp.app() == nil { FirebaseApp.configure() }
+    Pushctl.initialize(applicationKey: "push_live_your_mobile_key")
+    Messaging.messaging().delegate = self
+    return true
+}
+
+func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+) {
+    Pushctl.shared.setDeviceToken(deviceToken)
+    let messaging = Messaging.messaging()
+    messaging.apnsToken = deviceToken
+    if messaging.isInstallationIdEnabled {
+        messaging.register { error in
+            if let error { NSLog("Firebase registration failed: %@", error.localizedDescription) }
+        }
+    }
+}
+
+// Outside the AppDelegate class.
+extension AppDelegate: MessagingDelegate {
+    nonisolated func messaging(_ messaging: Messaging, didReceiveRegistration installationID: String?) {
+        guard let installationID else { return }
+        Task { @MainActor in
+            do { try await Pushctl.shared.registerFCMInstallationId(installationID) }
+            catch { NSLog("Pushctl FCM registration failed: %@", error.localizedDescription) }
+        }
+    }
+
+    nonisolated func messaging(_ messaging: Messaging, didReceiveRegistrationToken token: String?) {
+        guard let token else { return }
+        Task { @MainActor in
+            do { try await Pushctl.shared.registerFCMToken(token) }
+            catch { NSLog("Pushctl FCM registration failed: %@", error.localizedDescription) }
+        }
+    }
+}
+```
+
+For FID mode, forward the identifier from Firebase Messaging's registration callback so Firebase has associated it with the app for messaging. Keep the Pushctl notification delegate and use the same JavaScript notification listeners. `waitForRegistration()` reports the primary APNs registration. Handle Firebase and secondary Pushctl registration errors in the native app.
+
+If you use Firebase Analytics, configure `Pushctl.shared.remoteNotificationObserver` to call `Messaging.messaging().appDidReceiveMessage(userInfo)` for Firebase messages. This forwards the raw payload while Pushctl handles notification presentation, taps, and actions. [Firebase receive behavior](https://firebase.google.com/docs/cloud-messaging/ios/receive-messages)
+
+To detach the Firebase identifier from Pushctl, stop forwarding Firebase registration updates and call `try await Pushctl.shared.unregisterFCM()`. Your app can still receive notifications through its primary APNs registration. [Firebase Messaging Swift API](https://firebase.google.com/docs/reference/swift/firebasemessaging/api/reference/Classes/Messaging)
+
 ## Releasing
 
 Keep the Capacitor version in `package.json`, `PushctlCapacitor.podspec`, and `android/build.gradle` aligned. Publish the required Android Maven Central and iOS SwiftPM and CocoaPods versions first, so user projects can resolve the native packages referenced by this release. The matching Capacitor tag verifies the plugin, publishes it to npm and GitHub Packages, and creates a GitHub release:
