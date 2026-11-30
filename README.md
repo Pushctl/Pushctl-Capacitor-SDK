@@ -91,6 +91,8 @@ Android uses Firebase Cloud Messaging. Add your Firebase `google-services.json` 
 
 The native Android SDK is resolved automatically from Maven Central. The app only needs its normal `google()` and `mavenCentral()` repositories. See the [Android SDK installation](https://github.com/Pushctl/Pushctl-Android-SDK#install) for Firebase setup.
 
+For Android 16 native progress templates or Android 17 metrics and semantic colors, install the optional native styles adapter in the host Android app. The host configures it from `Application.onCreate`. The same JavaScript `notificationAction` listener receives button taps. [Android native styles adapter](https://github.com/Pushctl/Pushctl-Android-SDK/tree/master/examples/android-17-notifications)
+
 iOS requires the Push Notifications capability. Capacitor does not automatically forward APNs registration callbacks, so add both methods below to the host application's `AppDelegate.swift`. These notifications are also compatible with Capacitor's Push Notifications plugin and can coexist with another provider during migration:
 
 ```swift
@@ -127,6 +129,8 @@ await Pushctl.initialize({
 ```
 
 Set `apiUrl` only when self-hosting Pushctl.
+
+For iOS 27 Now Playing, the host app registers the start token through the native Pushctl SDK. The Remote Media Session Extension shares the App Group and uses `PushctlPushTargetRegistrar(appGroupIdentifier:)` for its update tokens. Handle playback commands in the extension. [Now Playing setup](https://github.com/Pushctl/Pushctl-iOS-SDK#now-playing-remote-sessions)
 
 ## Releasing
 
