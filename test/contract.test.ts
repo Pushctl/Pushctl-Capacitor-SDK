@@ -1,14 +1,17 @@
 import { readFileSync } from 'node:fs';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import type {
   AndroidNotificationChannelOptions,
   AndroidNotificationDetails,
   InitializeOptions,
   IosNotificationCategoryOptions,
+  IosRequestPermissionOptions,
   NotificationActionEvent,
+  NotificationSettingsEvent,
   PushctlNotification,
+  PushctlPlugin,
   SubscriptionState,
 } from '../src/definitions';
 
@@ -100,6 +103,19 @@ describe('public contract', () => {
     expect(channel.importance).toBe(0);
     expect(channel.showBadge).toBe(false);
     expect(category.buttons[0]?.input?.buttonText).toBe('Send');
+  });
+
+  it('represents opt-in iOS settings opens with or without a tracked notification', () => {
+    const options: IosRequestPermissionOptions = { providesAppNotificationSettings: true };
+    const systemSettings: NotificationSettingsEvent = { notification: null };
+
+    expect(options.providesAppNotificationSettings).toBe(true);
+    expect(systemSettings).toEqual({ notification: null });
+    expectTypeOf<NotificationSettingsEvent['notification']>().toEqualTypeOf<PushctlNotification | null>();
+    expectTypeOf<PushctlPlugin['addListener']>().toExtend<(
+      name: 'notificationSettingsOpened',
+      listener: (event: NotificationSettingsEvent) => void,
+    ) => Promise<unknown>>();
   });
 
   it('represents Android metrics, semantic text, and segmented progress', () => {

@@ -30,6 +30,7 @@ export interface IosRequestPermissionOptions {
   carPlay?: boolean;
   criticalAlert?: boolean;
   provisional?: boolean;
+  /** Shows the link to your app's notification settings. Listen for notificationSettingsOpened. */
   providesAppNotificationSettings?: boolean;
 }
 
@@ -215,6 +216,10 @@ export interface NotificationActionEvent {
   opensApp: boolean | null;
 }
 
+export interface NotificationSettingsEvent {
+  notification: PushctlNotification | null;
+}
+
 export interface AndroidNotificationChannelGroupOptions {
   id: string;
   name: string;
@@ -282,6 +287,11 @@ export interface PushctlPlugin {
   addListener(
     eventName: 'notificationBackgroundReceived',
     listenerFunc: (notification: PushctlNotification) => void,
+  ): Promise<PluginListenerHandle>;
+  /** iOS only. */
+  addListener(
+    eventName: 'notificationSettingsOpened',
+    listenerFunc: (event: NotificationSettingsEvent) => void,
   ): Promise<PluginListenerHandle>;
   removeAllListeners(): Promise<void>;
 }

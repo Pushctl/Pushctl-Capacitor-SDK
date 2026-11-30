@@ -6,6 +6,20 @@ import UserNotifications
 
 @objc(PushctlPlugin)
 public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
+    @MainActor private static weak var settingsEventRecipient: PushctlPlugin?
+    @MainActor private static var pendingSettingsEvents: [PushctlNotification?] = []
+    @MainActor private static let forwardSettingsEvents: Void = {
+        let hostHandler = Pushctl.shared.notificationSettingsOpened
+        Pushctl.shared.notificationSettingsOpened = { notification in
+            hostHandler?(notification)
+            if let settingsEventRecipient {
+                settingsEventRecipient.notifySettingsOpened(notification)
+            } else {
+                pendingSettingsEvents = Array(pendingSettingsEvents.suffix(15)) + [notification]
+            }
+        }
+    }()
+
     public let identifier = "PushctlPlugin"
     public let jsName = "Pushctl"
     public let pluginMethods: [CAPPluginMethod] = [
@@ -24,6 +38,15 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
 
     public override func load() {
         Task { @MainActor [weak self] in
+            if let self {
+                Self.settingsEventRecipient = self
+                _ = Self.forwardSettingsEvents
+                let pending = Self.pendingSettingsEvents
+                Self.pendingSettingsEvents.removeAll()
+                for notification in pending {
+                    self.notifySettingsOpened(notification)
+                }
+            }
             Pushctl.shared.notificationOpened = { [weak self] notification in
                 self?.notifyListeners("notificationOpened", data: Self.notificationObject(notification), retainUntilConsumed: true)
             }
@@ -72,6 +95,14 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
             )
             call.resolve()
         }
+    }
+
+    @MainActor private func notifySettingsOpened(_ notification: PushctlNotification?) {
+        notifyListeners(
+            "notificationSettingsOpened",
+            data: ["notification": notification.map(Self.notificationObject) ?? NSNull()],
+            retainUntilConsumed: true
+        )
     }
 
     @objc func requestPermission(_ call: CAPPluginCall) {

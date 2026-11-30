@@ -55,6 +55,21 @@ The native SDKs automatically send `received`, `displayed`, `opened`, `dismissed
 
 Android button callbacks expose the button's `android` options and inline reply settings under `input`. The selected reply choice or edited text arrives as `inputText` in the same `notificationAction` event.
 
+### iOS notification settings
+
+Use the iOS settings-link permission option and route the `notificationSettingsOpened` event to your settings screen.
+
+```ts
+if (Capacitor.getPlatform() === 'ios') {
+  await Pushctl.addListener('notificationSettingsOpened', ({ notification }) => {
+    openNotificationSettings(notification);
+  });
+  await Pushctl.requestPermission({ providesAppNotificationSettings: true });
+}
+```
+
+The event includes the tracked notification for an inline settings request when available. It contains `{ notification: null }` when opened from iOS Settings or an untracked alert. The bridge retains requests until the listener registers. If your app also uses a native `Pushctl.shared.notificationSettingsOpened` handler, set it in the app delegate before the Capacitor bridge loads.
+
 ### Android channels and iOS categories
 
 ```ts
