@@ -71,6 +71,55 @@ export interface NotificationButton {
   authenticationRequired?: boolean;
 }
 
+export type AndroidSemanticStyle = 'unspecified' | 'info' | 'safe' | 'caution' | 'danger';
+
+export type AndroidSemanticTextSegment = {
+  text: string;
+  semantic_style?: AndroidSemanticStyle;
+};
+
+type AndroidTimeDifferenceFormat = 'adaptive' | 'chronometer';
+
+export type AndroidNotificationMetric = {
+  label: string;
+  semantic_style?: AndroidSemanticStyle;
+} & (
+  | { value_type: 'integer'; value: number; unit?: string }
+  | { value_type: 'decimal'; value: number; unit?: string; min_fraction_digits?: number; max_fraction_digits?: number }
+  | { value_type: 'text'; value: string; unit?: string }
+  | { value_type: 'date'; value: string; format?: 'automatic' | 'long_date' | 'short_date' }
+  | { value_type: 'time'; value: string }
+  | { value_type: 'timer' | 'stopwatch'; value: string; format?: AndroidTimeDifferenceFormat }
+  | { value_type: 'paused_timer' | 'paused_stopwatch'; value: number; format?: AndroidTimeDifferenceFormat }
+);
+
+type AndroidProgressMarker = {
+  id?: number;
+  color?: string;
+  semantic_style?: AndroidSemanticStyle;
+};
+
+export type AndroidProgressPoint = AndroidProgressMarker & { position: number };
+export type AndroidProgressSegment = AndroidProgressMarker & { length: number };
+
+export type AndroidNotificationStyle = JsonObject & (
+  | { type: 'big_text' | 'big_picture' | 'inbox' | 'messaging' | 'call' }
+  | {
+    type: 'progress';
+    points?: AndroidProgressPoint[];
+    segments?: AndroidProgressSegment[];
+    styled_by_progress?: boolean;
+    tracker_icon?: string;
+    start_icon?: string;
+    end_icon?: string;
+  }
+  | {
+    type: 'metric';
+    metrics: AndroidNotificationMetric[];
+    critical_metric?: -1 | 0 | 1 | 2;
+  }
+);
+
 export interface AndroidNotificationDetails {
   [key: string]: JsonValue | undefined;
   id?: number;
@@ -86,8 +135,9 @@ export interface AndroidNotificationDetails {
   group?: string;
   group_summary?: boolean;
   visibility?: 'VISIBILITY_UNSPECIFIED' | 'PRIVATE' | 'PUBLIC' | 'SECRET';
-  progress?: { max: number; current?: number; indeterminate?: boolean };
-  style?: { type: 'big_text' | 'big_picture' | 'inbox' | 'messaging' | 'call' | 'progress' } & JsonObject;
+  semantic_text?: AndroidSemanticTextSegment[];
+  progress?: { max?: number; current?: number; indeterminate?: boolean };
+  style?: AndroidNotificationStyle;
   live_update?: boolean | { event: 'start' | 'update' | 'end'; short_critical_text?: string };
 }
 

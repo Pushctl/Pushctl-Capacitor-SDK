@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type {
   AndroidNotificationChannelOptions,
+  AndroidNotificationDetails,
   InitializeOptions,
   IosNotificationCategoryOptions,
   NotificationActionEvent,
@@ -87,5 +88,34 @@ describe('public contract', () => {
     expect(channel.importance).toBe(0);
     expect(channel.showBadge).toBe(false);
     expect(category.buttons[0]?.input?.buttonText).toBe('Send');
+  });
+
+  it('represents Android metrics, semantic text, and segmented progress', () => {
+    const metric = {
+      semantic_text: [{ text: 'On time', semantic_style: 'safe' }, { text: ' · 2.5 km' }],
+      style: {
+        type: 'metric',
+        metrics: [{ label: 'Distance', value_type: 'decimal', value: 2.5, unit: 'km', max_fraction_digits: 1 }],
+        critical_metric: -1,
+      },
+    } satisfies AndroidNotificationDetails;
+    const progress = {
+      progress: { max: 100, current: 75, indeterminate: false },
+      style: {
+        type: 'progress',
+        segments: [{ length: 100, semantic_style: 'safe' }],
+        points: [{ id: 0, position: 60, color: '#1565C0', semantic_style: 'caution' }],
+        styled_by_progress: false,
+        tracker_icon: 'progress_tracker',
+      },
+    } satisfies AndroidNotificationDetails;
+    const indeterminate = { progress: { indeterminate: true } } satisfies AndroidNotificationDetails;
+
+    expect(metric.style.metrics[0]?.value).toBe(2.5);
+    expect(metric.style.critical_metric).toBe(-1);
+    expect(metric.semantic_text[0]?.semantic_style).toBe('safe');
+    expect(progress.style.points[0]?.id).toBe(0);
+    expect(progress.style.styled_by_progress).toBe(false);
+    expect(indeterminate.progress.indeterminate).toBe(true);
   });
 });
