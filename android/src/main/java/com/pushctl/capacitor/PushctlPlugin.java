@@ -1,8 +1,12 @@
 package com.pushctl.capacitor;
 
 import android.Manifest;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -12,51 +16,74 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import com.pushctl.sdk.Pushctl;
-import com.pushctl.sdk.PushctlNotification;
+import com.pushctl.sdk.PushctlNotificationActionListener;
+import com.pushctl.sdk.PushctlNotificationChannel;
 import com.pushctl.sdk.PushctlNotificationListener;
+import com.pushctl.sdk.PushctlOperationCallback;
 import com.pushctl.sdk.PushctlRegistrationListener;
 import com.pushctl.sdk.PushctlSubscriptionState;
-
-import java.util.Map;
 
 @CapacitorPlugin(
     name = "Pushctl",
     permissions = @Permission(alias = "notifications", strings = Manifest.permission.POST_NOTIFICATIONS)
 )
 public class PushctlPlugin extends Plugin {
-    private final PushctlNotificationListener openedListener = notification -> notifyListeners("notificationOpened", notificationObject(notification), true);
-    private final PushctlNotificationListener foregroundListener = notification -> notifyListeners("notificationWillDisplay", notificationObject(notification));
+    private volatile boolean bridgeActive;
+    private final PushctlNotificationListener openedListener = notification -> emit("notificationOpened", PushctlNotificationJson.notification(notification), true);
+    private final PushctlNotificationListener foregroundListener = notification -> emit("notificationWillDisplay", PushctlNotificationJson.notification(notification), false);
+    private final PushctlNotificationListener backgroundListener = notification -> emit("notificationBackgroundReceived", PushctlNotificationJson.notification(notification), true);
+    private final PushctlNotificationActionListener actionListener = action -> emit("notificationAction", PushctlNotificationJson.action(action), true);
     private final PushctlRegistrationListener registrationListener = new PushctlRegistrationListener() {
         @Override
         public void onRegistered(PushctlSubscriptionState state) {
-            notifyListeners("subscriptionRegistered", subscriptionObject(state), true);
+            emit("subscriptionRegistered", subscriptionObject(state), true);
         }
 
         @Override
         public void onRegistrationFailed(Throwable error) {
             JSObject result = new JSObject();
             result.put("message", error.getLocalizedMessage());
-            notifyListeners("registrationFailed", result, true);
+            emit("registrationFailed", result, true);
         }
     };
 
     @Override
     public void load() {
+        bridgeActive = true;
         Pushctl.addNotificationClickListener(openedListener);
         Pushctl.addForegroundNotificationListener(foregroundListener);
+        Pushctl.addNotificationActionListener(actionListener);
+        Pushctl.addBackgroundMessageListener(backgroundListener);
         Pushctl.addRegistrationListener(registrationListener);
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        bridgeActive = false;
+        Pushctl.removeNotificationClickListener(openedListener);
+        Pushctl.removeForegroundNotificationListener(foregroundListener);
+        Pushctl.removeNotificationActionListener(actionListener);
+        Pushctl.removeBackgroundMessageListener(backgroundListener);
+        Pushctl.removeRegistrationListener(registrationListener);
+        super.handleOnDestroy();
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        Pushctl.handleNotificationOpen(intent);
     }
 
     @PluginMethod
     public void initialize(PluginCall call) {
         String applicationKey = call.getString("applicationKey");
-        if (applicationKey == null || applicationKey.isBlank()) {
+        if (isBlank(applicationKey)) {
             call.reject("applicationKey is required");
             return;
         }
         String apiUrl = call.getString("apiUrl", "https://pushctl.com/api/v1");
         Pushctl.initialize(getContext(), applicationKey, apiUrl);
-        Pushctl.handleNotificationOpen(getActivity().getIntent());
+        if (getActivity() != null) Pushctl.handleNotificationOpen(getActivity().getIntent());
         call.resolve();
     }
 
@@ -79,7 +106,7 @@ public class PushctlPlugin extends Plugin {
     @PluginMethod
     public void login(PluginCall call) {
         String externalUserId = call.getString("externalUserId");
-        if (externalUserId == null || externalUserId.isBlank()) {
+        if (isBlank(externalUserId)) {
             call.reject("externalUserId is required");
             return;
         }
@@ -110,14 +137,120 @@ public class PushctlPlugin extends Plugin {
         call.resolve(subscriptionObject(Pushctl.subscriptionState()));
     }
 
+    @PluginMethod
+    public void createNotificationChannel(PluginCall call) {
+        String id = call.getString("id");
+        String name = call.getString("name");
+        if (isBlank(id) || isBlank(name)) {
+            call.reject("Channel id and name are required");
+            return;
+        }
+
+        try {
+            String color = call.getString("lightColor");
+            Pushctl.createNotificationChannel(getContext(), new PushctlNotificationChannel(
+                id,
+                name,
+                call.getInt("importance", 4),
+                call.getString("description"),
+                soundUri(call.getString("sound")),
+                vibrationPattern(call.getArray("vibrationPattern")),
+                color == null ? null : Color.parseColor(color),
+                call.getBoolean("showBadge", true),
+                call.getBoolean("silent", false),
+                call.getString("groupId")
+            ));
+            call.resolve();
+        } catch (IllegalArgumentException error) {
+            call.reject(error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
+    public void createNotificationChannelGroup(PluginCall call) {
+        String id = call.getString("id");
+        String name = call.getString("name");
+        if (isBlank(id) || isBlank(name)) {
+            call.reject("Channel group id and name are required");
+            return;
+        }
+        Pushctl.createNotificationChannelGroup(getContext(), id, name);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void registerNotificationCategory(PluginCall call) {
+        call.unimplemented("Notification categories are available on iOS.");
+    }
+
+    @PluginMethod
+    public void subscribeToTopic(PluginCall call) {
+        updateTopic(call, true);
+    }
+
+    @PluginMethod
+    public void unsubscribeFromTopic(PluginCall call) {
+        updateTopic(call, false);
+    }
+
+    private void updateTopic(PluginCall call, boolean subscribing) {
+        String topic = call.getString("topic");
+        if (isBlank(topic)) {
+            call.reject("topic is required");
+            return;
+        }
+        try {
+            PushctlOperationCallback completion = error -> {
+                if (error == null) call.resolve();
+                else call.reject("Unable to update the FCM topic subscription", asException(error));
+            };
+            if (subscribing) Pushctl.subscribeToTopic(topic, completion);
+            else Pushctl.unsubscribeFromTopic(topic, completion);
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            call.reject(error.getMessage(), error);
+        }
+    }
+
+    private Uri soundUri(String value) {
+        if (value == null || value.equals("default")) return null;
+        Uri uri = Uri.parse(value);
+        return uri.getScheme() == null
+            ? Uri.parse("android.resource://" + getContext().getPackageName() + "/raw/" + value)
+            : uri;
+    }
+
+    private static long[] vibrationPattern(JSArray values) {
+        if (values == null) return null;
+        long[] pattern = new long[values.length()];
+        for (int index = 0; index < pattern.length; index++) {
+            Object value = values.opt(index);
+            if (!(value instanceof Number number) || number.longValue() < 0 || number.doubleValue() != number.longValue()) {
+                throw new IllegalArgumentException("vibrationPattern must contain nonnegative whole milliseconds");
+            }
+            pattern[index] = number.longValue();
+        }
+        return pattern;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    private void emit(String name, JSObject value, boolean retainUntilConsumed) {
+        if (!bridgeActive) return;
+        getBridge().executeOnMainThread(() -> {
+            if (bridgeActive) notifyListeners(name, value, retainUntilConsumed);
+        });
+    }
+
     private JSObject subscriptionObject(PushctlSubscriptionState state) {
         JSObject result = new JSObject();
         result.put("installationId", state.getInstallationId());
-        result.put("externalUserId", state.getExternalUserId());
+        result.put("externalUserId", PushctlNotificationJson.nullable(state.getExternalUserId()));
         result.put("permission", state.getPermission().getApiValue());
-        result.put("pushToken", state.getPushToken());
+        result.put("pushToken", PushctlNotificationJson.nullable(state.getPushToken()));
         result.put("registrationStatus", state.getRegistrationStatus().getApiValue());
-        result.put("registrationError", state.getRegistrationError());
+        result.put("registrationError", PushctlNotificationJson.nullable(state.getRegistrationError()));
         result.put("isRegistered", state.isRegistered());
         return result;
     }
@@ -134,19 +267,4 @@ public class PushctlPlugin extends Plugin {
         return error instanceof Exception ? (Exception) error : new Exception(error);
     }
 
-    private JSObject notificationObject(PushctlNotification notification) {
-        JSObject result = new JSObject();
-        result.put("notificationId", notification.getNotificationId());
-        result.put("deliveryId", notification.getDeliveryId());
-        result.put("title", notification.getTitle());
-        result.put("body", notification.getBody());
-        result.put("imageUrl", notification.getImageUrl());
-        result.put("actionUrl", notification.getActionUrl());
-        JSObject data = new JSObject();
-        for (Map.Entry<String, String> entry : notification.getData().entrySet()) {
-            data.put(entry.getKey(), entry.getValue());
-        }
-        result.put("data", data);
-        return result;
-    }
 }

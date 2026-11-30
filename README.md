@@ -33,15 +33,45 @@ await Pushctl.login({ externalUserId: user.id });
 await Pushctl.logout();
 ```
 
-Handle notification opens:
+Handle notification opens and button actions separately. The bridges retain taps that arrive before the JavaScript listener is registered.
 
 ```ts
 await Pushctl.addListener('notificationOpened', (notification) => {
   if (notification.actionUrl) router.push(notification.actionUrl);
 });
+
+await Pushctl.addListener('notificationAction', ({ notification, actionId, inputText, actionUrl }) => {
+  if (actionId === 'view_order' && actionUrl) router.push(actionUrl);
+  if (actionId === 'reply') saveOrderReply(notification.data.order_id, inputText);
+});
+
+await Pushctl.addListener('notificationBackgroundReceived', (notification) => {
+  refreshOrder(notification.data.order_id);
+});
 ```
 
-`received`, `displayed`, `opened`, and `dismissed` lifecycle events are handled by the native SDKs and sent automatically.
+The native SDKs automatically send `received`, `displayed`, `opened`, `dismissed`, and `actioned` events when observable. Button analytics contain the action ID. Inline input text stays with the application. The event includes `opensApp` when the native SDK can determine the configured behavior. Notification callbacks expose Android presentation options in `notification.android` and Apple content and attachments in `notification.ios`. The `data` object remains string-valued. iOS also exposes typed custom JSON in `customData`, and Android preserves FCM's string-valued data there.
+
+### Android channels and iOS categories
+
+```ts
+import { Capacitor } from '@capacitor/core';
+
+if (Capacitor.getPlatform() === 'android') {
+  await Pushctl.createNotificationChannel({ id: 'orders', name: 'Orders', importance: 3 });
+}
+
+if (Capacitor.getPlatform() === 'ios') {
+  await Pushctl.registerNotificationCategory({
+    identifier: 'ORDER_READY',
+    buttons: [{ id: 'reply', text: 'Reply', input: { placeholder: 'Your reply', buttonText: 'Send' } }],
+  });
+}
+```
+
+Use `createNotificationChannelGroup`, `subscribeToTopic`, and `unsubscribeFromTopic` on Android. Channel sound, vibration, badge, and importance are subject to the user's Android settings. `registerNotificationCategory` and `requestPermission({ criticalAlert: true })` are iOS options. Critical Alerts require the Apple entitlement and user approval.
+
+JavaScript background listeners are available while the WebView bridge is running. Use a native handler for a background operation that must run with the app closed. On Android, register action and background listeners in `Application.onCreate`. On iOS, configure Pushctl early in your app target, set its native `notificationActionHandler` or `backgroundNotificationHandler`, enable the Remote notifications background mode, and forward background pushes from the app delegate to `Pushctl.shared.handleRemoteNotification(userInfo)`. See the [Android SDK](https://github.com/Pushctl/Pushctl-Android-SDK#action-buttons-and-background-messages) and [iOS SDK](https://github.com/Pushctl/Pushctl-iOS-SDK) for native setup.
 
 `waitForRegistration()` resolves only after the native push identifier has been confirmed by the Pushctl API. Use it before disabling another notification provider. The same state is available from `getSubscriptionState()` and through events:
 
@@ -87,7 +117,7 @@ func application(
 
 Without these callbacks, `waitForRegistration()` rejects after 15 seconds with an actionable error instead of silently reporting readiness.
 
-For confirmed background `received` and `displayed` events, add the notification-service extension described in the [iOS SDK setup](https://github.com/Pushctl/Pushctl-iOS-SDK#confirmed-delivery) and pass its App Group during initialization:
+For delivery events, per-notification buttons, and rich attachments, add the notification-service extension described in the [iOS SDK setup](https://github.com/Pushctl/Pushctl-iOS-SDK) and pass its App Group during initialization:
 
 ```ts
 await Pushctl.initialize({
@@ -100,9 +130,9 @@ Set `apiUrl` only when self-hosting Pushctl.
 
 ## Releasing
 
-Keep the Capacitor version in `package.json`, `PushctlCapacitor.podspec`, and `android/build.gradle` aligned. The Android, SwiftPM, and CocoaPods dependency constraints may remain on an earlier compatible native SDK release. Push the matching semantic-version tag to verify the plugin, publish it to npm and GitHub Packages, and create a GitHub release:
+Keep the Capacitor version in `package.json`, `PushctlCapacitor.podspec`, and `android/build.gradle` aligned. Publish the required Android Maven Central and iOS SwiftPM and CocoaPods versions first, so user projects can resolve the native packages referenced by this release. The matching Capacitor tag verifies the plugin, publishes it to npm and GitHub Packages, and creates a GitHub release:
 
 ```shell
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```

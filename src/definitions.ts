@@ -23,6 +23,16 @@ export interface PermissionResult {
   status: PermissionStatus;
 }
 
+export interface IosRequestPermissionOptions {
+  alert?: boolean;
+  badge?: boolean;
+  sound?: boolean;
+  carPlay?: boolean;
+  criticalAlert?: boolean;
+  provisional?: boolean;
+  providesAppNotificationSettings?: boolean;
+}
+
 export type RegistrationStatus = 'unregistered' | 'registering' | 'registered' | 'failed';
 
 export interface RegistrationError {
@@ -39,6 +49,70 @@ export interface SubscriptionState {
   isRegistered: boolean;
 }
 
+export type JsonValue = null | boolean | number | string | JsonValue[] | JsonObject;
+
+export interface JsonObject {
+  [key: string]: JsonValue;
+}
+
+export interface NotificationButtonInput {
+  placeholder?: string | null;
+  buttonText?: string | null;
+}
+
+export interface NotificationButton {
+  id: string;
+  text: string;
+  icon?: string | null;
+  url?: string | null;
+  behavior?: 'open' | 'background';
+  input?: NotificationButtonInput | null;
+  destructive?: boolean;
+  authenticationRequired?: boolean;
+}
+
+export interface AndroidNotificationDetails {
+  [key: string]: JsonValue | undefined;
+  id?: number;
+  tag?: string;
+  channel_id?: string;
+  subtitle?: string;
+  icon?: string;
+  large_icon?: string;
+  color?: string;
+  image?: string;
+  sound?: string;
+  notification_count?: number;
+  group?: string;
+  group_summary?: boolean;
+  visibility?: 'VISIBILITY_UNSPECIFIED' | 'PRIVATE' | 'PUBLIC' | 'SECRET';
+  progress?: { max: number; current?: number; indeterminate?: boolean };
+  style?: { type: 'big_text' | 'big_picture' | 'inbox' | 'messaging' | 'call' | 'progress' } & JsonObject;
+  live_update?: boolean | { event: 'start' | 'update' | 'end'; short_critical_text?: string };
+}
+
+export interface IosNotificationAttachment {
+  url: string;
+  id: string | null;
+  typeHint: string | null;
+  thumbnailHidden: boolean | null;
+  thumbnailTime: number | null;
+  thumbnailClippingRect: { x: number; y: number; width: number; height: number } | null;
+}
+
+export interface IosNotificationDetails {
+  subtitle: string | null;
+  threadIdentifier: string | null;
+  categoryIdentifier: string | null;
+  targetContentIdentifier: string | null;
+  interruptionLevel: 'passive' | 'active' | 'time-sensitive' | 'critical' | null;
+  relevanceScore: number | null;
+  badge: number | null;
+  attachments: IosNotificationAttachment[];
+  allowsBackgroundDelivery: boolean;
+  apns: JsonObject;
+}
+
 export interface PushctlNotification {
   notificationId: string;
   deliveryId: string;
@@ -47,15 +121,65 @@ export interface PushctlNotification {
   imageUrl: string | null;
   actionUrl: string | null;
   data: Record<string, string>;
+  customData?: JsonObject;
+  buttons?: NotificationButton[];
+  isBackground?: boolean;
+  android?: AndroidNotificationDetails;
+  ios?: IosNotificationDetails;
+}
+
+export interface NotificationActionEvent {
+  notification: PushctlNotification;
+  actionId: string;
+  inputText: string | null;
+  actionUrl: string | null;
+  opensApp: boolean | null;
+}
+
+export interface AndroidNotificationChannelGroupOptions {
+  id: string;
+  name: string;
+}
+
+export interface AndroidNotificationChannelOptions extends AndroidNotificationChannelGroupOptions {
+  importance?: 0 | 1 | 2 | 3 | 4;
+  description?: string;
+  sound?: string;
+  vibrationPattern?: number[];
+  lightColor?: string;
+  showBadge?: boolean;
+  silent?: boolean;
+  groupId?: string;
+}
+
+export interface IosNotificationCategoryOptions {
+  identifier: string;
+  buttons: NotificationButton[];
+  customDismissAction?: boolean;
+}
+
+export interface AndroidTopicOptions {
+  topic: string;
 }
 
 export interface PushctlPlugin {
   initialize(options: InitializeOptions): Promise<void>;
-  requestPermission(): Promise<PermissionResult>;
+  /** Options apply on iOS. Android requests its notification permission. */
+  requestPermission(options?: IosRequestPermissionOptions): Promise<PermissionResult>;
   waitForRegistration(): Promise<SubscriptionState>;
   login(options: LoginOptions): Promise<void>;
   logout(): Promise<void>;
   getSubscriptionState(): Promise<SubscriptionState>;
+  /** Android only. */
+  createNotificationChannel(options: AndroidNotificationChannelOptions): Promise<void>;
+  /** Android only. */
+  createNotificationChannelGroup(options: AndroidNotificationChannelGroupOptions): Promise<void>;
+  /** iOS only. */
+  registerNotificationCategory(options: IosNotificationCategoryOptions): Promise<void>;
+  /** Android only. */
+  subscribeToTopic(options: AndroidTopicOptions): Promise<void>;
+  /** Android only. */
+  unsubscribeFromTopic(options: AndroidTopicOptions): Promise<void>;
   addListener(
     eventName: 'subscriptionRegistered',
     listenerFunc: (state: SubscriptionState) => void,
@@ -70,6 +194,14 @@ export interface PushctlPlugin {
   ): Promise<PluginListenerHandle>;
   addListener(
     eventName: 'notificationWillDisplay',
+    listenerFunc: (notification: PushctlNotification) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'notificationAction',
+    listenerFunc: (event: NotificationActionEvent) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'notificationBackgroundReceived',
     listenerFunc: (notification: PushctlNotification) => void,
   ): Promise<PluginListenerHandle>;
   removeAllListeners(): Promise<void>;
