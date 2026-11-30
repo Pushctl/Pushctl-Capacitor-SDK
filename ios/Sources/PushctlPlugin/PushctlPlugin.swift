@@ -192,12 +192,22 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
             call.reject("Buttons require a unique id, text, and valid options")
             return
         }
-        let customDismissAction = call.getBool("customDismissAction") ?? false
+        var options: UNNotificationCategoryOptions = []
+        if call.getBool("customDismissAction", false) { options.insert(.customDismissAction) }
+        if call.getBool("allowInCarPlay", false) { options.insert(.allowInCarPlay) }
+        if call.getBool("hiddenPreviewsShowTitle", false) { options.insert(.hiddenPreviewsShowTitle) }
+        if call.getBool("hiddenPreviewsShowSubtitle", false) { options.insert(.hiddenPreviewsShowSubtitle) }
+        let intentIdentifiers = call.getArray("intentIdentifiers", String.self) ?? []
+        let hiddenPreviewsBodyPlaceholder = call.getString("hiddenPreviewsBodyPlaceholder")
+        let categorySummaryFormat = call.getString("categorySummaryFormat")
         Task { @MainActor in
             await Pushctl.shared.registerNotificationCategory(
                 identifier: identifier,
                 buttons: buttons,
-                customDismissAction: customDismissAction
+                options: options,
+                intentIdentifiers: intentIdentifiers,
+                hiddenPreviewsBodyPlaceholder: hiddenPreviewsBodyPlaceholder,
+                categorySummaryFormat: categorySummaryFormat
             )
             call.resolve()
         }

@@ -223,23 +223,42 @@ export interface NotificationSettingsEvent {
 export interface AndroidNotificationChannelGroupOptions {
   id: string;
   name: string;
+  description?: string;
 }
 
 export interface AndroidNotificationChannelOptions extends AndroidNotificationChannelGroupOptions {
   importance?: 0 | 1 | 2 | 3 | 4;
-  description?: string;
   sound?: string;
+  soundEnabled?: boolean;
+  soundAudioAttributes?: { usage?: number; contentType?: number; flags?: number };
   vibrationPattern?: number[];
+  vibrationEnabled?: boolean;
+  /** Android 15+. Set vibrationPattern for older versions. */
+  vibrationEffect?: { timings: number[]; amplitudes?: number[]; repeat?: number };
   lightColor?: string;
+  lightsEnabled?: boolean;
   showBadge?: boolean;
   silent?: boolean;
   groupId?: string;
+  bypassDnd?: boolean;
+  /** Android 10 only. Newer versions use app and user bubble preferences. */
+  allowBubbles?: boolean;
+  /** Android 13+. Applies when package-level notification permission is fixed. */
+  blockable?: boolean;
+  /** Android 11+. Requires an existing parent channel and conversation shortcut. */
+  conversation?: { parentChannelId: string; conversationId: string };
 }
 
 export interface IosNotificationCategoryOptions {
   identifier: string;
   buttons: NotificationButton[];
   customDismissAction?: boolean;
+  allowInCarPlay?: boolean;
+  hiddenPreviewsShowTitle?: boolean;
+  hiddenPreviewsShowSubtitle?: boolean;
+  hiddenPreviewsBodyPlaceholder?: string;
+  categorySummaryFormat?: string;
+  intentIdentifiers?: string[];
 }
 
 export interface AndroidTopicOptions {

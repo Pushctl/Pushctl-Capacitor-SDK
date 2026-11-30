@@ -1,10 +1,15 @@
 package com.pushctl.capacitor;
 
 import android.Manifest;
+import android.app.NotificationChannel;
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
+import android.os.VibrationEffect;
+
+import androidx.annotation.RequiresApi;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -22,6 +27,8 @@ import com.pushctl.sdk.PushctlNotificationListener;
 import com.pushctl.sdk.PushctlOperationCallback;
 import com.pushctl.sdk.PushctlRegistrationListener;
 import com.pushctl.sdk.PushctlSubscriptionState;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 @CapacitorPlugin(
     name = "Pushctl",
@@ -145,21 +152,26 @@ public class PushctlPlugin extends Plugin {
             call.reject("Channel id and name are required");
             return;
         }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            call.resolve();
+            return;
+        }
 
         try {
             String color = call.getString("lightColor");
+            boolean silent = call.getBoolean("silent", false);
             Pushctl.createNotificationChannel(getContext(), new PushctlNotificationChannel(
                 id,
                 name,
                 call.getInt("importance", 4),
                 call.getString("description"),
                 soundUri(call.getString("sound")),
-                vibrationPattern(call.getArray("vibrationPattern")),
+                vibrationTimings(call.getArray("vibrationPattern"), "vibrationPattern"),
                 color == null ? null : Color.parseColor(color),
                 call.getBoolean("showBadge", true),
-                call.getBoolean("silent", false),
+                silent,
                 call.getString("groupId")
-            ));
+            ), channel -> customizeChannel(channel, call, silent));
             call.resolve();
         } catch (IllegalArgumentException error) {
             call.reject(error.getMessage(), error);
@@ -174,7 +186,7 @@ public class PushctlPlugin extends Plugin {
             call.reject("Channel group id and name are required");
             return;
         }
-        Pushctl.createNotificationChannelGroup(getContext(), id, name);
+        Pushctl.createNotificationChannelGroup(getContext(), id, name, call.getString("description"));
         call.resolve();
     }
 
@@ -219,13 +231,86 @@ public class PushctlPlugin extends Plugin {
             : uri;
     }
 
-    private static long[] vibrationPattern(JSArray values) {
+    @RequiresApi(Build.VERSION_CODES.O)
+    private static void customizeChannel(NotificationChannel channel, PluginCall call, boolean silent) {
+        Boolean soundEnabled = call.getBoolean("soundEnabled");
+        JSObject soundAttributes = call.getObject("soundAudioAttributes");
+        if (!silent && (Boolean.FALSE.equals(soundEnabled) || soundAttributes != null)) {
+            AudioAttributes attributes = channel.getAudioAttributes();
+            if (soundAttributes != null) {
+                attributes = new AudioAttributes.Builder()
+                    .setUsage(soundAttributes.getInteger("usage", AudioAttributes.USAGE_NOTIFICATION))
+                    .setContentType(soundAttributes.getInteger("contentType", AudioAttributes.CONTENT_TYPE_UNKNOWN))
+                    .setFlags(soundAttributes.getInteger("flags", 0))
+                    .build();
+            }
+            channel.setSound(Boolean.FALSE.equals(soundEnabled) ? null : channel.getSound(), attributes);
+        }
+
+        if (!silent) {
+            JSObject effect = call.getObject("vibrationEffect");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && effect != null) {
+                channel.setVibrationEffect(channelVibrationEffect(effect));
+            }
+            Boolean vibrationEnabled = call.getBoolean("vibrationEnabled");
+            if (vibrationEnabled != null) channel.enableVibration(vibrationEnabled);
+        }
+
+        Boolean lightsEnabled = call.getBoolean("lightsEnabled");
+        if (lightsEnabled != null) channel.enableLights(lightsEnabled);
+        Boolean bypassDnd = call.getBoolean("bypassDnd");
+        if (bypassDnd != null) channel.setBypassDnd(bypassDnd);
+
+        Boolean allowBubbles = call.getBoolean("allowBubbles");
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && allowBubbles != null) {
+            channel.setAllowBubbles(allowBubbles);
+        }
+        Boolean blockable = call.getBoolean("blockable");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && blockable != null) {
+            channel.setBlockable(blockable);
+        }
+        JSObject conversation = call.getObject("conversation");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && conversation != null) {
+            String parent = conversation.getString("parentChannelId");
+            String id = conversation.getString("conversationId");
+            if (isBlank(parent) || isBlank(id)) {
+                throw new IllegalArgumentException("Conversation channels require parentChannelId and conversationId");
+            }
+            channel.setConversationId(parent, id);
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private static VibrationEffect channelVibrationEffect(JSObject options) {
+        long[] timings = vibrationTimings(options.optJSONArray("timings"), "vibrationEffect.timings");
+        if (timings == null || timings.length == 0) {
+            throw new IllegalArgumentException("vibrationEffect requires a timings array");
+        }
+        int repeat = options.getInteger("repeat", -1);
+        if (options.isNull("amplitudes")) return VibrationEffect.createWaveform(timings, repeat);
+
+        JSONArray values = options.optJSONArray("amplitudes");
+        if (values == null || values.length() != timings.length) {
+            throw new IllegalArgumentException("vibrationEffect.amplitudes must match the timings array");
+        }
+        int[] amplitudes = new int[values.length()];
+        for (int index = 0; index < amplitudes.length; index++) {
+            Object value = values.opt(index);
+            if (!(value instanceof Number number) || number.doubleValue() != number.intValue()) {
+                throw new IllegalArgumentException("vibrationEffect.amplitudes must contain whole numbers");
+            }
+            amplitudes[index] = number.intValue();
+        }
+        return VibrationEffect.createWaveform(timings, amplitudes, repeat);
+    }
+
+    private static long[] vibrationTimings(JSONArray values, String field) {
         if (values == null) return null;
         long[] pattern = new long[values.length()];
         for (int index = 0; index < pattern.length; index++) {
             Object value = values.opt(index);
             if (!(value instanceof Number number) || number.longValue() < 0 || number.doubleValue() != number.longValue()) {
-                throw new IllegalArgumentException("vibrationPattern must contain nonnegative whole milliseconds");
+                throw new IllegalArgumentException(field + " must contain nonnegative whole milliseconds");
             }
             pattern[index] = number.longValue();
         }

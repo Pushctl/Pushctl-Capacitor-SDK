@@ -105,6 +105,41 @@ describe('public contract', () => {
     expect(category.buttons[0]?.input?.buttonText).toBe('Send');
   });
 
+  it('accepts independent Android channel sound, vibration, lights, and conversation options', () => {
+    const channel: AndroidNotificationChannelOptions = {
+      id: 'updates-19',
+      name: 'Updates',
+      groupId: 'accounts',
+      soundEnabled: false,
+      vibrationEnabled: true,
+      vibrationPattern: [0, 100],
+      vibrationEffect: { timings: [0, 100], amplitudes: [0, 128] },
+      lightsEnabled: true,
+      conversation: { parentChannelId: 'updates', conversationId: 'shortcut-19' },
+    };
+
+    expect(channel.soundEnabled).toBe(false);
+    expect(channel.vibrationEffect?.amplitudes).toEqual([0, 128]);
+    expect(channel.conversation?.conversationId).toBe('shortcut-19');
+  });
+
+  it('represents opt-in CarPlay and hidden-preview behavior for iOS categories', () => {
+    const category = {
+      identifier: 'STATUS_UPDATE',
+      buttons: [],
+      allowInCarPlay: true,
+      hiddenPreviewsShowTitle: true,
+      hiddenPreviewsShowSubtitle: false,
+      hiddenPreviewsBodyPlaceholder: 'New update',
+      categorySummaryFormat: '%u updates',
+      intentIdentifiers: ['INSendMessageIntent'],
+    } satisfies IosNotificationCategoryOptions;
+    const permission: IosRequestPermissionOptions = { carPlay: true };
+
+    expect(category.allowInCarPlay).toBe(permission.carPlay);
+    expectTypeOf<typeof category>().toExtend<Parameters<PushctlPlugin['registerNotificationCategory']>[0]>();
+  });
+
   it('represents opt-in iOS settings opens with or without a tracked notification', () => {
     const options: IosRequestPermissionOptions = { providesAppNotificationSettings: true };
     const systemSettings: NotificationSettingsEvent = { notification: null };
