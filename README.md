@@ -12,11 +12,12 @@ npx cap sync
 Initialize once when your app starts:
 
 ```ts
+import { Capacitor } from '@capacitor/core';
 import { Pushctl } from '@pushctl/capacitor';
 
-await Pushctl.initialize({
-  applicationKey: 'push_live_your_mobile_key',
-});
+if (Capacitor.getPlatform() === 'android') {
+  await Pushctl.initialize({ applicationKey: 'push_live_your_mobile_key' });
+}
 
 await Pushctl.requestPermission();
 const subscription = await Pushctl.waitForRegistration();
@@ -93,42 +94,46 @@ The native Android SDK is resolved automatically from Maven Central. The app onl
 
 For Android 16 native progress templates or Android 17 metrics and semantic colors, install the optional native styles adapter in the host Android app. The host configures it from `Application.onCreate`. The same JavaScript `notificationAction` listener receives button taps. [Android native styles adapter](https://github.com/Pushctl/Pushctl-Android-SDK/tree/master/examples/android-17-notifications)
 
-iOS requires the Push Notifications capability. Capacitor does not automatically forward APNs registration callbacks, so add both methods below to the host application's `AppDelegate.swift`. These notifications are also compatible with Capacitor's Push Notifications plugin and can coexist with another provider during migration:
+iOS requires the Push Notifications capability. Set `ios.handleApplicationNotifications` to `false` in `capacitor.config.ts` and run `npx cap sync ios`. Initialize Pushctl from the app delegate before the launch method returns. iOS can then deliver a notification response before the WebView is ready. [Capacitor configuration](https://capacitorjs.com/docs/config) · [Apple notification delegate requirements](https://developer.apple.com/documentation/usernotifications/unusernotificationcenterdelegate)
 
 ```swift
+import Pushctl
+
+func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+) -> Bool {
+    Pushctl.initialize(applicationKey: "push_live_your_mobile_key")
+    return true
+}
+
 func application(
     _ application: UIApplication,
     didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
 ) {
-    NotificationCenter.default.post(
-        name: .capacitorDidRegisterForRemoteNotifications,
-        object: deviceToken
-    )
+    Pushctl.shared.setDeviceToken(deviceToken)
 }
 
 func application(
     _ application: UIApplication,
     didFailToRegisterForRemoteNotificationsWithError error: Error
 ) {
-    NotificationCenter.default.post(
-        name: .capacitorDidFailToRegisterForRemoteNotifications,
-        object: error
-    )
+    Pushctl.shared.reportRemoteNotificationRegistrationFailure(error)
 }
 ```
 
-Without these callbacks, `waitForRegistration()` rejects after 15 seconds with an actionable error instead of silently reporting readiness.
+Add the initialization call to your existing launch method. The two registration callbacks let `waitForRegistration()` report the registration result to JavaScript. The plugin delivers retained notification responses once your listeners are ready.
 
-For delivery events, per-notification buttons, and rich attachments, add the notification-service extension described in the [iOS SDK setup](https://github.com/Pushctl/Pushctl-iOS-SDK) and pass its App Group during initialization:
+For delivery events, per-notification buttons, and rich attachments, add the notification-service extension described in the [iOS SDK setup](https://github.com/Pushctl/Pushctl-iOS-SDK) and pass its App Group to the native initialization call.
 
-```ts
-await Pushctl.initialize({
-  applicationKey: 'push_live_your_mobile_key',
-  appGroupIdentifier: 'group.com.example.app.pushctl',
-});
+```swift
+Pushctl.initialize(
+    applicationKey: "push_live_your_mobile_key",
+    appGroupIdentifier: "group.com.example.app.pushctl"
+)
 ```
 
-Set `apiUrl` only when self-hosting Pushctl.
+Set the Android `apiUrl` option or the iOS `apiURL` argument when self-hosting Pushctl.
 
 For iOS 27 Now Playing, the host app registers the start token through the native Pushctl SDK. The Remote Media Session Extension shares the App Group and uses `PushctlPushTargetRegistrar(appGroupIdentifier:)` for its update tokens. Handle playback commands in the extension. [Now Playing setup](https://github.com/Pushctl/Pushctl-iOS-SDK#now-playing-remote-sessions)
 
