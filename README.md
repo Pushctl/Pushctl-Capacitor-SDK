@@ -113,6 +113,8 @@ For Android 16 native progress templates or Android 17 metrics, semantic colors,
 
 In a JavaScript notification callback, use `notification.android?.style?.type` to read the typed `metric` or `progress` options. The body fragments are available as `notification.android?.semantic_text`. These fields describe the received payload, even on devices that render the fallback.
 
+Set the iOS app's deployment target to 15.0 or later before running `npx cap sync ios`. A new Capacitor 7 project may start at iOS 14. Capacitor 8 requires Xcode 26 or later. [Capacitor 8 iOS requirements](https://capacitorjs.com/docs/updating/8-0#upgrade-xcode)
+
 iOS requires the Push Notifications capability. Set `ios.handleApplicationNotifications` to `false` in `capacitor.config.ts` and run `npx cap sync ios`. Initialize Pushctl from the app delegate before the launch method returns. iOS can then deliver a notification response before the WebView is ready. [Capacitor configuration](https://capacitorjs.com/docs/config) · [Apple notification delegate requirements](https://developer.apple.com/documentation/usernotifications/unusernotificationcenterdelegate)
 
 ```swift
