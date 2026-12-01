@@ -51,6 +51,22 @@ jobs:
       - name: Pack
         run: echo "PACKAGE_TARBALL=$(npm pack --silent)" >> "$GITHUB_ENV"
 
+      - name: Wait for the Android SDK on Maven Central
+        timeout-minutes: 90
+        run: |
+          ANDROID_SDK_VERSION="$(sed -nE "s/^ *implementation 'com\.pushctl:pushctl-android:([^']+)'.*$/\1/p" android/build.gradle)"
+          [[ "$ANDROID_SDK_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          ARTIFACT_URL="https://repo.maven.apache.org/maven2/com/pushctl/pushctl-android/$ANDROID_SDK_VERSION/pushctl-android-$ANDROID_SDK_VERSION"
+          for ATTEMPT in {1..120}; do
+            if curl --silent --fail --head --max-time 10 "$ARTIFACT_URL.pom" > /dev/null &&
+               curl --silent --fail --head --max-time 10 "$ARTIFACT_URL.aar" > /dev/null; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "Android SDK $ANDROID_SDK_VERSION is still unavailable on Maven Central."
+          exit 1
+
       - name: Publish to npm
         run: npm publish --access public
 
