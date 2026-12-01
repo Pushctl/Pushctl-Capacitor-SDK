@@ -89,7 +89,7 @@ if (Capacitor.getPlatform() === 'ios') {
 
 Use `createNotificationChannelGroup`, `subscribeToTopic`, and `unsubscribeFromTopic` on Android. Channel groups can have a `description` on API 28 and later. `createNotificationChannel` supports independent `soundEnabled`, `vibrationEnabled`, and `lightsEnabled` options. Set `soundAudioAttributes` for custom playback attributes, or `soundEnabled: false` to keep vibration while disabling sound. `vibrationEffect` supports API 35 and later, with `vibrationPattern` available as an older-device fallback. Set `conversation` with the parent channel and shortcut IDs on API 30 and later. `bypassDnd` needs policy access, `allowBubbles` applies on Android 10, and `blockable` applies from API 33 when app-level permission is fixed. Android keeps the user's channel choices. [Android channel options](https://developer.android.com/reference/android/app/NotificationChannel)
 
-On iOS, `registerNotificationCategory` supports `allowInCarPlay`, `hiddenPreviewsShowTitle`, `hiddenPreviewsShowSubtitle`, `hiddenPreviewsBodyPlaceholder`, `categorySummaryFormat`, and `intentIdentifiers`. CarPlay needs an Apple-approved app and `requestPermission({ carPlay: true })`. Set the registered ID in the notification's `aps.category`. `requestPermission({ criticalAlert: true })` needs the Apple entitlement and user approval. [Apple category options](https://developer.apple.com/documentation/usernotifications/unnotificationcategoryoptions)
+On iOS, `registerNotificationCategory` supports `hiddenPreviewsShowTitle`, `hiddenPreviewsShowSubtitle`, `hiddenPreviewsBodyPlaceholder`, `categorySummaryFormat`, and `intentIdentifiers`. Set the registered ID in the notification's `aps.category`. `requestPermission({ criticalAlert: true })` needs the Apple entitlement and user approval. [Apple category options](https://developer.apple.com/documentation/usernotifications/unnotificationcategoryoptions)
 
 JavaScript background listeners are available while the WebView bridge is running. Use a native handler for a background operation that must run with the app closed. On Android, register action and background listeners in `Application.onCreate`. On iOS, configure Pushctl early in your app target, set its native `notificationActionHandler` or `backgroundNotificationHandler`, enable the Remote notifications background mode, and forward background pushes from the app delegate to `Pushctl.shared.handleRemoteNotification(userInfo)`. See the [Android SDK](https://github.com/Pushctl/Pushctl-Android-SDK#action-buttons-and-background-messages) and [iOS SDK](https://github.com/Pushctl/Pushctl-iOS-SDK) for native setup.
 
@@ -157,8 +157,6 @@ Pushctl.initialize(
 ```
 
 Set the Android `apiUrl` option or the iOS `apiURL` argument when self-hosting Pushctl.
-
-For iOS 27 Now Playing, the host app registers the start token through the native Pushctl SDK. The Remote Media Session Extension shares the App Group and uses `PushctlPushTargetRegistrar(appGroupIdentifier:)` for its update tokens. Handle playback commands in the extension. [Now Playing setup](https://github.com/Pushctl/Pushctl-iOS-SDK#now-playing-remote-sessions)
 
 ### Optional Firebase on iOS
 

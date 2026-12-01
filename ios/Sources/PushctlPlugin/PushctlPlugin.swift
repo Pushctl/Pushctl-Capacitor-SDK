@@ -123,7 +123,6 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
         if call.getBool("alert", true) { options.insert(.alert) }
         if call.getBool("badge", true) { options.insert(.badge) }
         if call.getBool("sound", true) { options.insert(.sound) }
-        if call.getBool("carPlay", false) { options.insert(.carPlay) }
         if call.getBool("criticalAlert", false) { options.insert(.criticalAlert) }
         if call.getBool("provisional", false) { options.insert(.provisional) }
         if call.getBool("providesAppNotificationSettings", false) { options.insert(.providesAppNotificationSettings) }
@@ -194,7 +193,6 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
         }
         var options: UNNotificationCategoryOptions = []
         if call.getBool("customDismissAction", false) { options.insert(.customDismissAction) }
-        if call.getBool("allowInCarPlay", false) { options.insert(.allowInCarPlay) }
         if call.getBool("hiddenPreviewsShowTitle", false) { options.insert(.hiddenPreviewsShowTitle) }
         if call.getBool("hiddenPreviewsShowSubtitle", false) { options.insert(.hiddenPreviewsShowSubtitle) }
         let intentIdentifiers = call.getArray("intentIdentifiers", String.self) ?? []

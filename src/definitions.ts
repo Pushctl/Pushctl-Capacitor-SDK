@@ -27,7 +27,6 @@ export interface IosRequestPermissionOptions {
   alert?: boolean;
   badge?: boolean;
   sound?: boolean;
-  carPlay?: boolean;
   criticalAlert?: boolean;
   provisional?: boolean;
   /** Shows the link to your app's notification settings. Listen for notificationSettingsOpened. */
@@ -253,7 +252,6 @@ export interface IosNotificationCategoryOptions {
   identifier: string;
   buttons: NotificationButton[];
   customDismissAction?: boolean;
-  allowInCarPlay?: boolean;
   hiddenPreviewsShowTitle?: boolean;
   hiddenPreviewsShowSubtitle?: boolean;
   hiddenPreviewsBodyPlaceholder?: string;

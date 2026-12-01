@@ -123,20 +123,18 @@ describe('public contract', () => {
     expect(channel.conversation?.conversationId).toBe('shortcut-19');
   });
 
-  it('represents opt-in CarPlay and hidden-preview behavior for iOS categories', () => {
+  it('represents hidden-preview behavior for iOS categories', () => {
     const category = {
       identifier: 'STATUS_UPDATE',
       buttons: [],
-      allowInCarPlay: true,
       hiddenPreviewsShowTitle: true,
       hiddenPreviewsShowSubtitle: false,
       hiddenPreviewsBodyPlaceholder: 'New update',
       categorySummaryFormat: '%u updates',
       intentIdentifiers: ['INSendMessageIntent'],
     } satisfies IosNotificationCategoryOptions;
-    const permission: IosRequestPermissionOptions = { carPlay: true };
-
-    expect(category.allowInCarPlay).toBe(permission.carPlay);
+    expect(category.hiddenPreviewsShowTitle).toBe(true);
+    expect(category.hiddenPreviewsBodyPlaceholder).toBe('New update');
     expectTypeOf<typeof category>().toExtend<Parameters<PushctlPlugin['registerNotificationCategory']>[0]>();
   });
 
