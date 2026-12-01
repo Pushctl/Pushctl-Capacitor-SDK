@@ -2,6 +2,17 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
+import {
+  AndroidActionEmphasisHint,
+  AndroidActionStyleHint,
+  AndroidMetricValueType,
+  AndroidNotificationStyleType,
+  AndroidSemanticAction,
+  AndroidSemanticStyle,
+  EditChoicesBeforeSending,
+  NotificationButtonBehavior,
+} from '../src/definitions';
+
 import type {
   AndroidNotificationChannelOptions,
   AndroidNotificationDetails,
@@ -71,9 +82,9 @@ describe('public contract', () => {
       buttons: [{
         id: 'reply',
         text: 'Reply',
-        behavior: 'background',
-        input: { choices: ['Thanks'], allowFreeFormInput: false, editChoicesBeforeSending: 'disabled' },
-        android: { semanticAction: 'play', allowGeneratedReplies: false, contextual: true, emphasisHint: 'primary', styleHint: 'icon_only' },
+        behavior: NotificationButtonBehavior.Background,
+        input: { choices: ['Thanks'], allowFreeFormInput: false, editChoicesBeforeSending: EditChoicesBeforeSending.Disabled },
+        android: { semanticAction: AndroidSemanticAction.Play, allowGeneratedReplies: false, contextual: true, emphasisHint: AndroidActionEmphasisHint.Primary, styleHint: AndroidActionStyleHint.IconOnly },
       }],
     };
     const action: NotificationActionEvent = {
@@ -153,19 +164,19 @@ describe('public contract', () => {
 
   it('represents Android metrics, semantic text, and segmented progress', () => {
     const metric = {
-      semantic_text: [{ text: 'On time', semantic_style: 'safe' }, { text: ' · 2.5 km' }],
+      semantic_text: [{ text: 'On time', semantic_style: AndroidSemanticStyle.Safe }, { text: ' · 2.5 km' }],
       style: {
-        type: 'metric',
-        metrics: [{ label: 'Distance', value_type: 'decimal', value: 2.5, unit: 'km', max_fraction_digits: 1 }],
+        type: AndroidNotificationStyleType.Metric,
+        metrics: [{ label: 'Distance', value_type: AndroidMetricValueType.Decimal, value: 2.5, unit: 'km', max_fraction_digits: 1 }],
         critical_metric: -1,
       },
     } satisfies AndroidNotificationDetails;
     const progress = {
       progress: { max: 100, current: 75, indeterminate: false },
       style: {
-        type: 'progress',
-        segments: [{ length: 100, semantic_style: 'safe' }],
-        points: [{ id: 0, position: 60, color: '#1565C0', semantic_style: 'caution' }],
+        type: AndroidNotificationStyleType.Progress,
+        segments: [{ length: 100, semantic_style: AndroidSemanticStyle.Safe }],
+        points: [{ id: 0, position: 60, color: '#1565C0', semantic_style: AndroidSemanticStyle.Caution }],
         styled_by_progress: false,
         tracker_icon: 'progress_tracker',
       },

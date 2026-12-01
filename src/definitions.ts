@@ -55,6 +55,162 @@ export interface JsonObject {
   [key: string]: JsonValue;
 }
 
+export enum NotificationButtonBehavior {
+  Open = 'open',
+  Background = 'background',
+}
+
+export enum AndroidSemanticAction {
+  None = 'none',
+  Reply = 'reply',
+  MarkAsRead = 'mark_as_read',
+  MarkAsUnread = 'mark_as_unread',
+  Delete = 'delete',
+  Archive = 'archive',
+  Mute = 'mute',
+  Unmute = 'unmute',
+  ThumbsUp = 'thumbs_up',
+  ThumbsDown = 'thumbs_down',
+  Call = 'call',
+  Play = 'play',
+  Pause = 'pause',
+  Stop = 'stop',
+}
+
+export enum AndroidActionEmphasisHint {
+  Auto = 'auto',
+  Primary = 'primary',
+  Secondary = 'secondary',
+}
+
+export enum AndroidActionStyleHint {
+  Auto = 'auto',
+  TextOnly = 'text_only',
+  IconAndText = 'icon_and_text',
+  IconOnly = 'icon_only',
+}
+
+export enum EditChoicesBeforeSending {
+  Auto = 'auto',
+  Disabled = 'disabled',
+  Enabled = 'enabled',
+}
+
+export enum AndroidNotificationPriority {
+  Unspecified = 'PRIORITY_UNSPECIFIED',
+  Min = 'PRIORITY_MIN',
+  Low = 'PRIORITY_LOW',
+  Default = 'PRIORITY_DEFAULT',
+  High = 'PRIORITY_HIGH',
+  Max = 'PRIORITY_MAX',
+}
+
+export enum AndroidNotificationVisibility {
+  Unspecified = 'VISIBILITY_UNSPECIFIED',
+  Private = 'PRIVATE',
+  Public = 'PUBLIC',
+  Secret = 'SECRET',
+}
+
+export enum AndroidGroupAlertBehavior {
+  All = 'all',
+  Summary = 'summary',
+  Children = 'children',
+}
+
+export enum AndroidBadgeIconType {
+  None = 'none',
+  Small = 'small',
+  Large = 'large',
+}
+
+export enum AndroidNotificationCategory {
+  Alarm = 'alarm',
+  Call = 'call',
+  Email = 'email',
+  Error = 'err',
+  Event = 'event',
+  LocationSharing = 'location_sharing',
+  Message = 'msg',
+  MissedCall = 'missed_call',
+  Navigation = 'navigation',
+  Progress = 'progress',
+  Promo = 'promo',
+  Recommendation = 'recommendation',
+  Reminder = 'reminder',
+  Service = 'service',
+  Social = 'social',
+  Status = 'status',
+  Stopwatch = 'stopwatch',
+  Transport = 'transport',
+  Voicemail = 'voicemail',
+  Workout = 'workout',
+}
+
+export enum AndroidNotificationStyleType {
+  BigText = 'big_text',
+  BigPicture = 'big_picture',
+  Inbox = 'inbox',
+  Messaging = 'messaging',
+  Call = 'call',
+  Progress = 'progress',
+  Metric = 'metric',
+}
+
+export enum AndroidCallKind {
+  Incoming = 'incoming',
+  Ongoing = 'ongoing',
+  Screening = 'screening',
+}
+
+export enum AndroidLiveUpdateEvent {
+  Start = 'start',
+  Update = 'update',
+  End = 'end',
+}
+
+export enum AndroidSemanticStyle {
+  Unspecified = 'unspecified',
+  Info = 'info',
+  Safe = 'safe',
+  Caution = 'caution',
+  Danger = 'danger',
+}
+
+export enum AndroidMetricValueType {
+  Integer = 'integer',
+  Decimal = 'decimal',
+  Text = 'text',
+  Date = 'date',
+  Time = 'time',
+  Timer = 'timer',
+  Stopwatch = 'stopwatch',
+  PausedTimer = 'paused_timer',
+  PausedStopwatch = 'paused_stopwatch',
+}
+
+export enum AndroidMetricFormat {
+  Automatic = 'automatic',
+  LongDate = 'long_date',
+  ShortDate = 'short_date',
+  Adaptive = 'adaptive',
+  Chronometer = 'chronometer',
+}
+
+export enum AndroidCriticalMetric {
+  Disabled = -1,
+  First = 0,
+  Second = 1,
+  Third = 2,
+}
+
+export enum IosInterruptionLevel {
+  Passive = 'passive',
+  Active = 'active',
+  TimeSensitive = 'time-sensitive',
+  Critical = 'critical',
+}
+
 export interface NotificationButtonInput {
   placeholder?: string | null;
   buttonText?: string | null;
@@ -63,29 +219,15 @@ export interface NotificationButtonInput {
   /** Android only. */
   allowFreeFormInput?: boolean;
   /** Android only. */
-  editChoicesBeforeSending?: 'auto' | 'disabled' | 'enabled';
+  editChoicesBeforeSending?: EditChoicesBeforeSending;
 }
 
 export interface AndroidNotificationButtonOptions {
-  semanticAction?:
-    | 'none'
-    | 'reply'
-    | 'mark_as_read'
-    | 'mark_as_unread'
-    | 'delete'
-    | 'archive'
-    | 'mute'
-    | 'unmute'
-    | 'thumbs_up'
-    | 'thumbs_down'
-    | 'call'
-    | 'play'
-    | 'pause'
-    | 'stop';
+  semanticAction?: AndroidSemanticAction;
   allowGeneratedReplies?: boolean;
   contextual?: boolean;
-  emphasisHint?: 'auto' | 'primary' | 'secondary';
-  styleHint?: 'auto' | 'text_only' | 'icon_and_text' | 'icon_only';
+  emphasisHint?: AndroidActionEmphasisHint;
+  styleHint?: AndroidActionStyleHint;
 }
 
 export interface NotificationButton {
@@ -93,33 +235,31 @@ export interface NotificationButton {
   text: string;
   icon?: string | null;
   url?: string | null;
-  behavior?: 'open' | 'background';
+  behavior?: NotificationButtonBehavior;
   input?: NotificationButtonInput | null;
   destructive?: boolean;
   authenticationRequired?: boolean;
   android?: AndroidNotificationButtonOptions;
 }
 
-export type AndroidSemanticStyle = 'unspecified' | 'info' | 'safe' | 'caution' | 'danger';
-
 export type AndroidSemanticTextSegment = {
   text: string;
   semantic_style?: AndroidSemanticStyle;
 };
 
-type AndroidTimeDifferenceFormat = 'adaptive' | 'chronometer';
+type AndroidTimeDifferenceFormat = AndroidMetricFormat.Adaptive | AndroidMetricFormat.Chronometer;
 
 export type AndroidNotificationMetric = {
   label: string;
   semantic_style?: AndroidSemanticStyle;
 } & (
-  | { value_type: 'integer'; value: number; unit?: string }
-  | { value_type: 'decimal'; value: number; unit?: string; min_fraction_digits?: number; max_fraction_digits?: number }
-  | { value_type: 'text'; value: string; unit?: string }
-  | { value_type: 'date'; value: string; format?: 'automatic' | 'long_date' | 'short_date' }
-  | { value_type: 'time'; value: string }
-  | { value_type: 'timer' | 'stopwatch'; value: string; format?: AndroidTimeDifferenceFormat }
-  | { value_type: 'paused_timer' | 'paused_stopwatch'; value: number; format?: AndroidTimeDifferenceFormat }
+  | { value_type: AndroidMetricValueType.Integer; value: number; unit?: string }
+  | { value_type: AndroidMetricValueType.Decimal; value: number; unit?: string; min_fraction_digits?: number; max_fraction_digits?: number }
+  | { value_type: AndroidMetricValueType.Text; value: string; unit?: string }
+  | { value_type: AndroidMetricValueType.Date; value: string; format?: AndroidMetricFormat.Automatic | AndroidMetricFormat.LongDate | AndroidMetricFormat.ShortDate }
+  | { value_type: AndroidMetricValueType.Time; value: string }
+  | { value_type: AndroidMetricValueType.Timer | AndroidMetricValueType.Stopwatch; value: string; format?: AndroidTimeDifferenceFormat }
+  | { value_type: AndroidMetricValueType.PausedTimer | AndroidMetricValueType.PausedStopwatch; value: number; format?: AndroidTimeDifferenceFormat }
 );
 
 type AndroidProgressMarker = {
@@ -132,9 +272,9 @@ export type AndroidProgressPoint = AndroidProgressMarker & { position: number };
 export type AndroidProgressSegment = AndroidProgressMarker & { length: number };
 
 export type AndroidNotificationStyle = JsonObject & (
-  | { type: 'big_text' | 'big_picture' | 'inbox' | 'messaging' | 'call' }
+  | { type: Exclude<AndroidNotificationStyleType, AndroidNotificationStyleType.Progress | AndroidNotificationStyleType.Metric>; kind?: AndroidCallKind }
   | {
-    type: 'progress';
+    type: AndroidNotificationStyleType.Progress;
     points?: AndroidProgressPoint[];
     segments?: AndroidProgressSegment[];
     styled_by_progress?: boolean;
@@ -143,9 +283,9 @@ export type AndroidNotificationStyle = JsonObject & (
     end_icon?: string;
   }
   | {
-    type: 'metric';
+    type: AndroidNotificationStyleType.Metric;
     metrics: AndroidNotificationMetric[];
-    critical_metric?: -1 | 0 | 1 | 2;
+    critical_metric?: AndroidCriticalMetric;
   }
 );
 
@@ -163,11 +303,15 @@ export interface AndroidNotificationDetails {
   notification_count?: number;
   group?: string;
   group_summary?: boolean;
-  visibility?: 'VISIBILITY_UNSPECIFIED' | 'PRIVATE' | 'PUBLIC' | 'SECRET';
+  notification_priority?: AndroidNotificationPriority;
+  visibility?: AndroidNotificationVisibility;
+  category?: AndroidNotificationCategory;
+  group_alert_behavior?: AndroidGroupAlertBehavior;
+  badge_icon_type?: AndroidBadgeIconType;
   semantic_text?: AndroidSemanticTextSegment[];
   progress?: { max?: number; current?: number; indeterminate?: boolean };
   style?: AndroidNotificationStyle;
-  live_update?: boolean | { event: 'start' | 'update' | 'end'; short_critical_text?: string };
+  live_update?: boolean | { event: AndroidLiveUpdateEvent; short_critical_text?: string };
 }
 
 export interface IosNotificationAttachment {
@@ -184,7 +328,7 @@ export interface IosNotificationDetails {
   threadIdentifier: string | null;
   categoryIdentifier: string | null;
   targetContentIdentifier: string | null;
-  interruptionLevel: 'passive' | 'active' | 'time-sensitive' | 'critical' | null;
+  interruptionLevel: IosInterruptionLevel | null;
   relevanceScore: number | null;
   badge: number | null;
   attachments: IosNotificationAttachment[];

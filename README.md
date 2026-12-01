@@ -55,6 +55,8 @@ The native SDKs automatically send `received`, `displayed`, `opened`, `dismissed
 
 Android button callbacks expose the button's `android` options and inline reply settings under `input`. The selected reply choice or edited text arrives as `inputText` in the same `notificationAction` event.
 
+Import notification enums from `@pushctl/capacitor` to inspect received options. For example, compare `notification.buttons?.[0]?.behavior` with `NotificationButtonBehavior.Background` or `notification.ios?.interruptionLevel` with `IosInterruptionLevel.TimeSensitive`.
+
 ### iOS notification settings
 
 Use the iOS settings-link permission option and route the `notificationSettingsOpened` event to your settings screen.
