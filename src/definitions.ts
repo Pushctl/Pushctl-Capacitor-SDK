@@ -424,6 +424,11 @@ export interface PushctlPlugin {
   /** Rejects like `login()`. The change is applied at the next successful registration unless the API refused it. */
   logout(): Promise<void>;
   getSubscriptionState(): Promise<SubscriptionState>;
+  /**
+   * Removes the Pushctl notifications from Notification Center (iOS) or the notification drawer (Android).
+   * Notifications posted by the app itself or by other plugins stay. On iOS it also clears the app icon badge.
+   */
+  clearAllNotifications(): Promise<void>;
   /** Android only. */
   createNotificationChannel(options: AndroidNotificationChannelOptions): Promise<void>;
   /** Android only. */

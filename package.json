@@ -1,6 +1,6 @@
 {
   "name": "@pushctl/capacitor",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Pushctl push notifications for Capacitor",
   "main": "dist/plugin.cjs.js",
   "module": "dist/esm/index.js",
@@ -19,7 +19,14 @@
     "test": "vitest run",
     "verify": "npm run build && npm test && npm run lint"
   },
-  "keywords": ["capacitor", "push", "notifications", "ios", "android", "pushctl"],
+  "keywords": [
+    "capacitor",
+    "push",
+    "notifications",
+    "ios",
+    "android",
+    "pushctl"
+  ],
   "author": "Pushctl",
   "license": "MIT",
   "repository": {

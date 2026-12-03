@@ -29,6 +29,7 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
         CAPPluginMethod(name: "login", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "logout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getSubscriptionState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearAllNotifications", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "createNotificationChannel", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "createNotificationChannelGroup", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "registerNotificationCategory", returnType: CAPPluginReturnPromise),
@@ -177,6 +178,13 @@ public class PushctlPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
                 return
             }
             call.resolve(Self.subscriptionObject(state))
+        }
+    }
+
+    @objc func clearAllNotifications(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            await Pushctl.shared.clearAllNotifications()
+            call.resolve()
         }
     }
 

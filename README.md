@@ -92,6 +92,8 @@ Use `createNotificationChannelGroup`, `subscribeToTopic`, and `unsubscribeFromTo
 
 On iOS, `registerNotificationCategory` supports `hiddenPreviewsShowTitle`, `hiddenPreviewsShowSubtitle`, `hiddenPreviewsBodyPlaceholder`, `categorySummaryFormat`, and `intentIdentifiers`. Set the registered ID in the notification's `aps.category`. `requestPermission({ criticalAlert: true })` needs the Apple entitlement and user approval. [Apple category options](https://developer.apple.com/documentation/usernotifications/unnotificationcategoryoptions)
 
+On iOS the app icon badge is reset to 0 whenever the app becomes active. To keep it, set `PushctlDisableBadgeClearing` to `YES` in the app's `Info.plist`. Call `Pushctl.clearAllNotifications()`, for example at startup, to remove delivered Pushctl notifications from Notification Center or the Android notification drawer. Notifications posted by the app itself or by other plugins stay, and so do Android live updates that are still in progress.
+
 JavaScript background listeners are available while the WebView bridge is running. Use a native handler for a background operation that must run with the app closed. On Android, register action and background listeners in `Application.onCreate`. On iOS, configure Pushctl early in your app target, set its native `notificationActionHandler` or `backgroundNotificationHandler`, enable the Remote notifications background mode, and forward background pushes from the app delegate to `Pushctl.shared.handleRemoteNotification(userInfo)`. See the [Android SDK](https://github.com/Pushctl/Pushctl-Android-SDK#action-buttons-and-background-messages) and [iOS SDK](https://github.com/Pushctl/Pushctl-iOS-SDK) for native setup.
 
 `waitForRegistration()` resolves only after the native push identifier has been confirmed by the Pushctl API. Use it only for work that needs a confirmed installation, such as disabling another notification provider. It rejects when the API is unreachable for an installation that was never confirmed, or after its timeout. Registration keeps retrying in the background. The same state is available from `getSubscriptionState()` and through events:
@@ -229,6 +231,6 @@ To detach the Firebase identifier from Pushctl, stop forwarding Firebase registr
 Keep the Capacitor version in `package.json` and `android/build.gradle` aligned. Publish the required Android Maven Central and iOS SwiftPM versions first, so user projects can resolve the native packages referenced by this release. The matching Capacitor tag verifies the plugin, publishes it to npm and GitHub Packages, and creates a GitHub release:
 
 ```shell
-git tag v0.5.0
-git push origin v0.5.0
+git tag v0.5.1
+git push origin v0.5.1
 ```

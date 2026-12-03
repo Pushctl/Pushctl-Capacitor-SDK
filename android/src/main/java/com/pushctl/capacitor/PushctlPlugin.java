@@ -145,6 +145,12 @@ public class PushctlPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void clearAllNotifications(PluginCall call) {
+        Pushctl.clearAllNotifications(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
     public void createNotificationChannel(PluginCall call) {
         String id = call.getString("id");
         String name = call.getString("name");
