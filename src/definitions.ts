@@ -411,8 +411,17 @@ export interface PushctlPlugin {
   initialize(options: InitializeOptions): Promise<void>;
   /** Options apply on iOS. Android requests its notification permission. */
   requestPermission(options?: IosRequestPermissionOptions): Promise<PermissionResult>;
+  /**
+   * Resolves once the Pushctl API has confirmed the installation. Don't await it during startup: it rejects while
+   * the API is unreachable for an installation that was never confirmed, and registration keeps retrying.
+   */
   waitForRegistration(): Promise<SubscriptionState>;
+  /**
+   * Rejects when the API could not confirm the change. Pushctl keeps the user and applies it at the next
+   * successful registration, unless the API refused it.
+   */
   login(options: LoginOptions): Promise<void>;
+  /** Rejects like `login()`. The change is applied at the next successful registration unless the API refused it. */
   logout(): Promise<void>;
   getSubscriptionState(): Promise<SubscriptionState>;
   /** Android only. */

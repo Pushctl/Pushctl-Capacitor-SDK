@@ -1,6 +1,6 @@
 {
   "name": "@pushctl/capacitor",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Pushctl push notifications for Capacitor",
   "main": "dist/plugin.cjs.js",
   "module": "dist/esm/index.js",
@@ -10,8 +10,7 @@
     "android/build.gradle",
     "dist/",
     "ios/Sources/",
-    "Package.swift",
-    "PushctlCapacitor.podspec"
+    "Package.swift"
   ],
   "scripts": {
     "build": "npm run clean && tsc && rollup -c rollup.config.mjs",

@@ -9,6 +9,8 @@ npm install @pushctl/capacitor
 npx cap sync
 ```
 
+On iOS the plugin is distributed through Swift Package Manager only. CocoaPods trunk became read-only on 2 December 2026, so the plugin no longer ships a podspec. Capacitor 8 projects use SPM by default. Create a Capacitor 7 iOS project with `npx cap add ios --packagemanager SPM`, or move an existing CocoaPods project to SPM first. [Capacitor Swift Package Manager](https://capacitorjs.com/docs/ios/spm)
+
 Initialize once when your app starts:
 
 ```ts
@@ -20,18 +22,15 @@ if (Capacitor.getPlatform() === 'android') {
 }
 
 await Pushctl.requestPermission();
-const subscription = await Pushctl.waitForRegistration();
-
-if (!subscription.isRegistered) {
-  throw new Error('Pushctl is not ready');
-}
 ```
 
-Associate notifications with your authenticated user. `login()` and `logout()` now resolve only after the Pushctl API accepts the change, and reject on registration or API errors:
+Pushctl never blocks app startup. Registration, login and delivery events run in the background, and the SDK keeps working when the Pushctl API is unavailable. A confirmed installation stays registered and is retried with backoff. Delivery events are queued and sent once the API is reachable again. Don't `await waitForRegistration()` during startup, and never let a Pushctl error stop your app.
+
+Associate notifications with your authenticated user. `login()` and `logout()` resolve after the Pushctl API accepts the change. They reject when the API could not confirm it. Pushctl then keeps the user locally and applies it at the next successful registration, unless the API refused it, so treat the rejection as non-fatal:
 
 ```ts
-await Pushctl.login({ externalUserId: user.id });
-await Pushctl.logout();
+Pushctl.login({ externalUserId: user.id }).catch((error) => console.warn('Pushctl login not confirmed yet', error));
+Pushctl.logout().catch((error) => console.warn('Pushctl logout not confirmed yet', error));
 ```
 
 Handle notification opens and button actions separately. The bridges retain taps that arrive before the JavaScript listener is registered.
@@ -95,7 +94,7 @@ On iOS, `registerNotificationCategory` supports `hiddenPreviewsShowTitle`, `hidd
 
 JavaScript background listeners are available while the WebView bridge is running. Use a native handler for a background operation that must run with the app closed. On Android, register action and background listeners in `Application.onCreate`. On iOS, configure Pushctl early in your app target, set its native `notificationActionHandler` or `backgroundNotificationHandler`, enable the Remote notifications background mode, and forward background pushes from the app delegate to `Pushctl.shared.handleRemoteNotification(userInfo)`. See the [Android SDK](https://github.com/Pushctl/Pushctl-Android-SDK#action-buttons-and-background-messages) and [iOS SDK](https://github.com/Pushctl/Pushctl-iOS-SDK) for native setup.
 
-`waitForRegistration()` resolves only after the native push identifier has been confirmed by the Pushctl API. Use it before disabling another notification provider. The same state is available from `getSubscriptionState()` and through events:
+`waitForRegistration()` resolves only after the native push identifier has been confirmed by the Pushctl API. Use it only for work that needs a confirmed installation, such as disabling another notification provider. It rejects when the API is unreachable for an installation that was never confirmed, or after its timeout. Registration keeps retrying in the background. The same state is available from `getSubscriptionState()` and through events:
 
 ```ts
 await Pushctl.addListener('subscriptionRegistered', (state) => {
@@ -227,9 +226,9 @@ To detach the Firebase identifier from Pushctl, stop forwarding Firebase registr
 
 ## Releasing
 
-Keep the Capacitor version in `package.json`, `PushctlCapacitor.podspec`, and `android/build.gradle` aligned. Publish the required Android Maven Central and iOS SwiftPM and CocoaPods versions first, so user projects can resolve the native packages referenced by this release. The matching Capacitor tag verifies the plugin, publishes it to npm and GitHub Packages, and creates a GitHub release:
+Keep the Capacitor version in `package.json` and `android/build.gradle` aligned. Publish the required Android Maven Central and iOS SwiftPM versions first, so user projects can resolve the native packages referenced by this release. The matching Capacitor tag verifies the plugin, publishes it to npm and GitHub Packages, and creates a GitHub release:
 
 ```shell
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.5.0
+git push origin v0.5.0
 ```

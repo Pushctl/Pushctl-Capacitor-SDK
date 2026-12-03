@@ -39,7 +39,6 @@ jobs:
       - name: Verify release versions
         run: |
           test "$(node -p "require('./package.json').version")" = "$RELEASE_VERSION"
-          grep -Fq "s.version = '$RELEASE_VERSION'" PushctlCapacitor.podspec
           grep -Fq "versionName '$RELEASE_VERSION'" android/build.gradle
 
       - name: Install dependencies
