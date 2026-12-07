@@ -62,6 +62,8 @@ public class PushctlPlugin extends Plugin {
         Pushctl.addNotificationActionListener(actionListener);
         Pushctl.addBackgroundMessageListener(backgroundListener);
         Pushctl.addRegistrationListener(registrationListener);
+        // A tap that started the app is delivered now, so JavaScript receives it without waiting for initialize().
+        if (getActivity() != null) Pushctl.handleNotificationOpen(getActivity().getIntent());
     }
 
     @Override
