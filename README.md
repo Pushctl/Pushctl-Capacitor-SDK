@@ -231,6 +231,6 @@ To detach the Firebase identifier from Pushctl, stop forwarding Firebase registr
 Keep the Capacitor version in `package.json` and `android/build.gradle` aligned. Publish the required Android Maven Central and iOS SwiftPM versions first, so user projects can resolve the native packages referenced by this release. The matching Capacitor tag verifies the plugin, publishes it to npm and GitHub Packages, and creates a GitHub release:
 
 ```shell
-git tag v0.5.2
-git push origin v0.5.2
+git tag v0.5.3
+git push origin v0.5.3
 ```

@@ -1,6 +1,6 @@
 {
   "name": "@pushctl/capacitor",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Pushctl push notifications for Capacitor",
   "main": "dist/plugin.cjs.js",
   "module": "dist/esm/index.js",
